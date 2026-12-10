@@ -9,7 +9,11 @@ This repository presents the shared architecture and the individual workstream o
 
 ## Architecture
 
-![Current GNS3 topology](assets/topology/gns3-topology.png)
+![PayAtlas logical architecture](assets/topology/logical-architecture.svg)
+
+[View the original GNS3 topology screenshot](assets/topology/gns3-topology.png).
+
+The logical diagram groups service networks and simplifies individual cable paths. Its status labels distinguish implementation evidence from pending service validation. Automatic virtual carrier-loss detection remains unresolved; the two firewalls do not form an HA pair.
 
 The topology includes two core switches, four departmental networks, two firewalls, isolated service zones, an identity network, a DMZ, a deception zone and a designated SOC network. Nodes shown in the topology are not necessarily running or fully configured. The administration zone is a demonstration placeholder.
 

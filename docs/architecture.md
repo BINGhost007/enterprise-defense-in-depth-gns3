@@ -2,6 +2,13 @@
 
 The current GNS3 screenshot is a physical/topological snapshot, not an assertion that all nodes are operational.
 
+![Logical architecture](../assets/topology/logical-architecture.svg)
+
+[Original GNS3 topology](../assets/topology/gns3-topology.png) · The logical view groups service switches and department uplinks rather than reproducing every cable. Green labels indicate documented implementation evidence, amber denotes partial validation, gray dashed outlines denote pending services, and blue denotes network infrastructure.
+
+<details>
+<summary>Text-based topology (Mermaid)</summary>
+
 ```mermaid
 flowchart TD
     WAN[GNS3 NAT / isolated lab WAN] --- FW1[FW1 OPNsense]
@@ -22,6 +29,8 @@ flowchart TD
     USERS --- DEV[Dev Support 40]
     USERS --- IT[IT 50]
 ```
+
+</details>
 
 ## Address plan — revised execution baseline
 

@@ -1,6 +1,6 @@
 # Reviewed validation evidence
 
-29 selected screenshots from 37 supplied images, dated 4 November–10 December 2026. Captions distinguish directly visible output from context recorded in personal notes. Selected screenshots are re-encoded without original metadata; opaque masks or crops remove device identifiers, VTP digest, MACs, client IDs, local console details, GUID and raw packet bytes where present. Lab addresses and host labels are retained for reproducibility. Not a full security audit or final team acceptance.
+39 selected screenshots from 51 supplied images, dated 4 November–10 December 2026 (29 previously reviewed plus 10 of 14 new G3/G5 captures). Captions distinguish directly visible output from context recorded in personal notes. Selected screenshots are re-encoded without original metadata; opaque masks or crops remove device identifiers, VTP digest, MACs, client IDs, local console details, GUID and raw packet bytes where present. Lab addresses and host labels are retained for reproducibility. Not a full security audit or final team acceptance.
 
 | Phase | Screenshot | Observed result / boundary |
 | --- | --- | --- |
@@ -33,3 +33,13 @@
 | 05 | [dc1-hr-fin-leases](phase-05/dc1-hr-fin-leases.png) | DC1 shows active leases for PC1 and PC2. |
 | 05 | [hr-dns-isolation-tests](phase-05/hr-dns-isolation-tests.png) | HR gateway/DC/DNS/external TCP tests and Finance ICMP denial; intermittent ICMP timeouts visible. |
 | 05 | [finance-dns-isolation-tests](phase-05/finance-dns-isolation-tests.png) | Finance gateway/DC/DNS/external TCP tests and HR ICMP denial. |
+| 05 | [hr-fin-users-groups-membership](phase-05/hr-fin-users-groups-membership.png) | PowerShell lists four enabled test accounts and four global security groups; hr.test and fin.test have their respective department memberships plus Domain Users. |
+| 05 | [hr-user-gpo-link](phase-05/hr-user-gpo-link.png) | P5-HR-User enabled and linked to LAB/Users/HR; Authenticated Users filtering, Enforced No. |
+| 05 | [hr-user-gpo-settings](phase-05/hr-user-gpo-settings.png) | Control Panel restriction and password-protected screen saver enabled; timeout 600 seconds. |
+| 05 | [finance-user-gpo-link](phase-05/finance-user-gpo-link.png) | P5-Finance-User enabled and linked to LAB/Users/Finance; Authenticated Users filtering, Enforced No. |
+| 05 | [finance-user-gpo-settings](phase-05/finance-user-gpo-settings.png) | Same user policy settings as HR: Control Panel restriction and password-protected screen saver, 600 seconds. |
+| 05 | [ws-firewall-domain](phase-05/ws-firewall-domain.png) | Domain profile editor: firewall On, inbound Block, outbound Allow. |
+| 05 | [ws-firewall-private](phase-05/ws-firewall-private.png) | Private profile editor: firewall On, inbound Block, outbound Allow. |
+| 05 | [ws-firewall-public](phase-05/ws-firewall-public.png) | Public profile editor: firewall On, inbound Block, outbound Allow. |
+| 05 | [ws-baseline-gpo-link](phase-05/ws-baseline-gpo-link.png) | P5-WS-Baseline enabled and linked to LAB/Workstations/Pilot; Authenticated Users filtering, Enforced No. |
+| 05 | [ws-baseline-gpo-settings](phase-05/ws-baseline-gpo-settings.png) | GPO settings report shows machine inactivity limit 600 seconds and Turn off Microsoft Defender Antivirus Disabled; no client enforcement shown. |

@@ -26,7 +26,7 @@ See [architecture and design decisions](docs/architecture.md) for the logical la
 - CORE-A Layer 3 SVIs, HSRPv2 and routing; coordination with the CORE-B workstream.
 - Internal pfSense firewall: Identity and APP interfaces, failover LAGG and static routes.
 - Perimeter OPNsense and internal firewall policy: routing, outbound NAT, HR/Finance access policy and ingress ACLs on both cores.
-- Windows identity workstream: DC1, DNS, HR/Finance directory structure, DHCP scopes, relay and access-policy refinement; implementation and verification are ongoing.
+- Windows identity workstream: DC1, DNS, HR/Finance directory structure, DHCP scopes, relay and access-policy refinement; HR/Finance user GPOs and a Pilot OU workstation security baseline configured. Client-side verification is ongoing.
 
 The exact boundary between assignments, reported work and evidence is maintained in [individual contributions](docs/contributions.md).
 
@@ -39,7 +39,7 @@ The exact boundary between assignments, reported work and evidence is maintained
 | Phase 2 — Core routing and HSRP | Normal HSRP roles corroborated by later CLI; failover evidence outstanding |
 | Phase 3 — Internal firewall | Interface/routing work documented; virtual carrier-loss limitation identified |
 | Phase 4 — Perimeter and baseline policy | Routing, NAT and ACL work recorded; selected NAT, ACL and guest-link recovery evidence reviewed |
-| Phase 5 — Identity and DHCP | In progress; HR/Finance DHCP, DNS and ICMP isolation evidenced |
+| Phase 5 — Identity and DHCP | In progress; HR/Finance DHCP, DNS and ICMP isolation evidenced; directory membership and GPO configuration documented; client enforcement pending |
 | Application, WAF, deception, auditing and SOC | Planned or topology placeholders; service-level verification not established |
 
 ## Technical documentation
@@ -54,7 +54,7 @@ The exact boundary between assignments, reported work and evidence is maintained
 | [Phase 2](docs/phases/02-core-routing.md) | SVIs and HSRPv2 |
 | [Phase 3](docs/phases/03-internal-firewall.md) | pfSense routing and LAGG |
 | [Phase 4](docs/phases/04-perimeter-security.md) | OPNsense, NAT, filtering and ACLs |
-| [Phase 5](docs/phases/05-identity-dhcp.md) | AD DS, DNS and DHCP |
+| [Phase 5](docs/phases/05-identity-dhcp.md) | AD DS, DNS, DHCP and Group Policy |
 | [Validation register](docs/validation.md) | Reported results, CLI evidence and pending tests |
 | [Roadmap](docs/roadmap.md) | Next implementation and documentation checkpoints |
 
@@ -75,5 +75,8 @@ This repository intentionally excludes raw notes, passwords, private remote-acce
 - [Perimeter — source NAT](assets/evidence/phase-04/opnsense-source-nat.png)
 - [Failover troubleshooting — backup member active](assets/evidence/phase-04/lagg-backup-active.png)
 - [Identity — active HR and Finance leases](assets/evidence/phase-05/dc1-hr-fin-leases.png)
+
+- [Identity — HR/Finance group membership](assets/evidence/phase-05/hr-fin-users-groups-membership.png)
+- [Endpoint hardening — Pilot workstation GPO](assets/evidence/phase-05/ws-baseline-gpo-settings.png)
 
 See the [evidence index](assets/evidence/README.md) for all reviewed captures and limitations.

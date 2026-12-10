@@ -1,6 +1,6 @@
 # PayAtlas — Enterprise Network Security & Defense in Depth
 
-**Academic team project · ENSA Tétouan · 2026–2027**  
+**Academic team project · ENSA Tétouan · 2026–2027**
 **Status: In development — documentation checkpoint: 10 December 2026**
 
 A collaborative GNS3 lab simulating a segmented enterprise network with redundant Cisco switching, layered OPNsense and pfSense firewalls, centralized Windows identity services and a roadmap for security auditing and SOC monitoring.
@@ -34,8 +34,8 @@ The exact boundary between assignments, reported work and evidence is maintained
 | Phase 1 — Core switching | LACP member failure tests reported; later CLI corroborates healthy bundle |
 | Phase 2 — Core routing and HSRP | Normal HSRP roles corroborated by later CLI; failover evidence outstanding |
 | Phase 3 — Internal firewall | Interface/routing work documented; virtual carrier-loss limitation identified |
-| Phase 4 — Perimeter and baseline policy | Routing, NAT and ACL work recorded; several test images still needed |
-| Phase 5 — Identity and DHCP | In progress; notes reach HR/Finance lease and DNS/ACL tests |
+| Phase 4 — Perimeter and baseline policy | Routing, NAT and ACL work recorded; selected NAT, ACL and guest-link recovery evidence reviewed |
+| Phase 5 — Identity and DHCP | In progress; HR/Finance DHCP, DNS and ICMP isolation evidenced |
 | Application, WAF, deception, auditing and SOC | Planned or topology placeholders; service-level verification not established |
 
 ## Technical documentation
@@ -64,3 +64,12 @@ GNS3 · Cisco IOSvL2 · OPNsense · pfSense · Windows Server · Active Director
 - Other team members and their responsibilities will be added with their agreement.
 
 This repository intentionally excludes raw notes, passwords, private remote-access details, appliance images, configuration exports and full project backups. The lab is for authorized academic simulation. Team publication permission and screenshot review are required before public release.
+
+## Selected validation evidence
+
+- [Core switching — surviving VLAN20 ARP](assets/evidence/phase-01/arp-surviving-gi1-2.png)
+- [Perimeter — source NAT](assets/evidence/phase-04/opnsense-source-nat.png)
+- [Failover troubleshooting — backup member active](assets/evidence/phase-04/lagg-backup-active.png)
+- [Identity — active HR and Finance leases](assets/evidence/phase-05/dc1-hr-fin-leases.png)
+
+See the [evidence index](assets/evidence/README.md) for all reviewed captures and limitations.

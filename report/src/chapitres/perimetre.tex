@@ -1,0 +1,79 @@
+\page{04  /  Périmètre}{04.1\quad PHASE 4}{Sortie Internet et traduction d’adresse}\label{per}
+\lead{J’ai placé la traduction sortante sur FW1. Les adresses des clients restent ainsi visibles sur le transit entre les deux pare-feu, ce qui permet à FW1 de distinguer les départements avant la sortie WAN.}
+CORE-A envoie le trafic sans route plus précise vers 10.10.0.9. FW2 le transmet à 10.10.0.1 sur la liaison interpare-feu. En sens inverse, les routes de FW1 vers les réseaux internes désignent FW2 en 10.10.0.2. La table finale de CORE-B comporte également un défaut vers 10.10.0.9.
+\subt{FW1 · traduction manuelle sur le WAN}
+\pic{1}{nat}
+\leg{Table NAT de FW1. Mon lot comprend APP10, HR20, FIN30 et Identity70. Les quatre autres entrées relèvent de Personne 2.}{O4, p. 49.}
+\subt{FW2 · conservation des sources}
+\pic{.95}{off}
+\leg{Mode de traduction sortante désactivé sur pfSense.}{O4, p. 50.}
+La traduction utilise l’adresse de l’interface de sortie de FW1. Elle ne constitue pas une autorisation de trafic. Les règles de filtrage déterminent séparément si le paquet peut atteindre cette interface [T2, T3]. En amont, le NAT de GNS3 fournit la connectivité de l’environnement virtualisé.
+\source{O4, p. 7–12, 43 et 48–52. La présence des règles est complétée par les essais clients des p. 23–24 d’O4.}
+\page{04  /  Périmètre}{04.2\quad PHASE 4}{Où s’applique chaque contrôle ?}
+\lead{Les trois niveaux de filtrage correspondent à des chemins différents. L’exemple RH montre pourquoi une règle placée au périmètre ne peut pas, à elle seule, isoler les départements.}
+\begin{center}
+\begin{tikzpicture}
+\node[active,minimum width=39mm](a)at(0,0){\textbf{ACL Cisco}\\Entrée du VLAN 20};
+\node[core,minimum width=39mm](b)at(0,-2.25){\textbf{FW2 · pfSense}\\Transit interne};
+\node[core,minimum width=39mm](c)at(0,-4.5){\textbf{FW1 · OPNsense}\\Périmètre};
+\foreach \p/\q/\y/\t in {a/d/0/Finance,b/e/-2.25/Identité et application,c/f/-4.5/DMZ et WAN}{
+\node[box,minimum width=47mm](\q)at(8,\y){\textbf{\t}};
+\draw[go](\p)--(\q);}
+\draw[go](a)--(b);\draw[go](b)--(c);
+\node[lab] at (3.86,0){Inter-VLAN};
+\node[lab] at (3.86,-2.25){Services};
+\node[lab] at (3.86,-4.5){Périmètre};
+\end{tikzpicture}
+\end{center}
+\leg{Points de décision possibles pour un paquet émis en RH. Chaque flèche reste soumise aux règles du chemin.}{O4, p. 15–18 et 25–27.}
+\subt{ACL Cisco · contrôler dès l’entrée}
+Sur les deux cœurs, j’ai appliqué les ACL d’entrée RH et Finance aux SVI correspondantes. Elles examinent les paquets sans suivre l’état d’une session. Les exceptions utiles doivent précéder les refus plus larges. La réponse ICMP au SOC est ainsi traitée séparément d’une nouvelle requête vers le SOC.
+\subt{FW2 · protéger les services}
+FW2 suit l’état des échanges qui traversent ses interfaces. Il contrôle les destinations et les ports autorisés vers APP10 et Identity. Le trafic inter-départements routé au cœur ne traverse pas ce pare-feu.
+\subt{FW1 · maîtriser le périmètre}
+FW1 contrôle les échanges avec la DMZ et le WAN. Une autorisation vers le WAF vise l’hôte en .10. Une autorisation vers Internet doit exclure les destinations internes ou réservées selon les alias retenus.
+\source{O4, p. 12–18. O5, p. 12 et 21–29 pour les exceptions ajoutées au déploiement du domaine.}
+\page{04  /  Périmètre}{04.3\quad PHASE 4}{Vérification des flux autorisés et refusés}
+\lead{Pour attribuer un rejet au bon équipement, j’ai rapproché la réponse du client des compteurs et du journal de CORE-A. L’absence de réponse seule aurait laissé ouverte l’hypothèse d’une route manquante.}
+\tbl{P{25mm}P{48mm}Y}{\hd{Origine}&\hd{Cible et essai}&\hd{Résultat de phase 4}\\\midrule
+PC1 et PC2&1.1.1.1, TCP 443&Connexions établies sur les deux clients.\\
+PC1 et PC2&example.com via DNS public&Résolution obtenue avant la restriction de phase 5.\\
+RH et Finance&Réseaux privés testés, ICMP&Refus administratif renvoyé par le cœur.\\
+SOC&PC1, requête ICMP&Réponses reçues depuis 10.10.20.250.\\
+PC1&10.10.90.20, requête ICMP&Nouvelle requête refusée.}
+\pic{.96}{deny}
+\leg{La tentative de PC1 vers 10.10.80.1 reçoit un refus administratif du cœur.}{O4, p. 25.}
+\pic{1}{logs}
+\leg{Extrait du journal Cisco. Les entrées identifient l’ACL, la source et la destination du paquet rejeté.}{O4, p. 26.}
+\subt{Pourquoi le sens de l’échange compte}
+La règle de retour permet à PC1 de répondre au diagnostic lancé depuis le SOC. Dans le sens inverse, une requête initiée par PC1 vers le réseau de supervision rencontre le refus des destinations privées. Les compteurs séparent le trafic de réponse des tentatives interdites.
+\pic{.88}{counter}
+\leg{Compteurs distincts pour les réponses ICMP et le refus des destinations du bloc 10.0.0.0/8.}{O4, p. 26.}
+\source{O4, p. 23–27. Les permissions DNS changent lors du rattachement aux services de domaine, p. \pageref{dns}.}
+\page{04  /  Périmètre}{04.4\quad PHASE 4}{Diagnostic du chemin de secours}
+\lead{Pendant le premier essai, pfSense sélectionne em1 après la désactivation d’em0. Au même moment, PC1 perd l’accès à FW1 et à Internet. L’état du LAGG et le résultat client divergent.}
+\duo{\hd{Côté FW2}\\[4pt]\includegraphics[width=\linewidth]{figures/lagg.png}\\[6pt]Le membre em1 porte l’indication ACTIVE.}{\hd{Côté PC1}\\[4pt]\includegraphics[width=.85\linewidth]{figures/bad.png}}
+\leg{em1 est actif, mais PC1 ne reçoit aucune réponse de FW1.}{O4, p. 34.}
+\subt{Localisation de l’interruption}
+La première destination testée, 10.10.0.1, est l’adresse interne de FW1. Son indisponibilité rend peu probable une panne limitée au fournisseur Internet. Le diagnostic a donc porté sur le raccordement de FW2 à CORE-B.
+\pic{.75}{shut}
+\leg{Le port Gi1/1 de CORE-B appartient au VLAN 190, mais sa configuration contient encore la directive shutdown.}{O4, p. 38.}
+\subt{Correction et nouvel essai}
+La remise en service du port côté CORE-B a été coordonnée avec Personne 2. Une fois la liaison rétablie, le contrôle du chemin a porté sur la localisation de l’adresse MAC et sur les réponses reçues par les postes.
+\note{Critère retenu}{La sélection d’em1 n’est qu’une étape. Le secours est considéré comme fonctionnel lorsque les trames passent effectivement par CORE-B et que les échanges attendus aboutissent.}
+\source{O4, p. 30–39. La route par défaut de CORE-B est également présente dans la table finale, O4, p. 50.}
+\page{04  /  Périmètre}{04.5\quad PHASE 4}{Validation de la liaison de secours}\label{secours}
+\lead{Après réactivation de Gi1/1, les tables MAC et les essais depuis PC1 et le SOC confirment le passage par CORE-B.}
+\subt{La MAC de FW2 est apprise côté CORE-B}
+\pair{mac}{macA}
+\leg{À gauche, CORE-B apprend la MAC sur Gi1/1. À droite, CORE-A la voit derrière Po1 dans le VLAN 190.}{O4, p. 39–40.}
+Lorsque em1 est actif, CORE-A doit transmettre les trames destinées à cette MAC par l’interconnexion des cœurs. Cette observation explique pourquoi le basculement de la carte de FW2 ne nécessite pas de transfert du rôle HSRP.
+\subt{Les échanges aboutissent sur le chemin dégradé}
+\pic{.55}{test}
+\leg{Réponses ICMP et établissement d’une connexion TCP vers le port 443 de 1.1.1.1 depuis PC1.}{O4, p. 41.}
+\tbl{P{37mm}Y}{\hd{Point de mesure}&\hd{Résultat du nouvel essai}\\\midrule
+FW2 vers les cœurs&Cinq réponses sur cinq de chaque adresse réelle de transit.\\
+SOC vers RH&Cinq réponses de PC1 sur cinq requêtes pendant l’essai.\\
+Retour au nominal&em0 redevient actif. Le trafic de PC1 et le diagnostic SOC–RH aboutissent après rétablissement.}
+L’essai valide la disponibilité du chemin secondaire dans ces conditions. Les sondes ont été effectuées par séries. Elles ne mesurent pas la durée exacte de l’interruption ni la conservation d’une session TCP ouverte avant le changement.
+\source{O4, p. 39–42. Tableau de routage et état des interfaces dans O4, p. 43–52.}

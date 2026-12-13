@@ -1,0 +1,14 @@
+\page{01  /  Architecture}{01.4\quad PHASE 0}{Du câblage initial à la maquette retenue}
+\lead{Le premier montage utilisait des routeurs C3725 équipés d’un module de commutation NM-16ESW. Les relevés ultérieurs emploient des ports GigabitEthernet. Pour éviter une erreur de raccordement, j’ai conservé séparément les repères de chaque version.}
+\subt{Un changement de support physique}
+Sur la première maquette, les ports du module FastEthernet ont remplacé les ports routés pour les liaisons d’accès. Le rapport de Personne 2 décrit ensuite des commutateurs IOSvL2. Le tableau rapproche ce dernier câblage des trunks que j’ai contrôlés sur les cœurs.
+\tbl{P{30mm}P{37mm}Y}{\hd{Commutateur}&\hd{Port sur A et B}&\hd{Raccordement côté accès}\\\midrule
+SW-RH&Gi0/1&PC1 sur Gi0/2, VLAN 20\\
+SW-FINANCE&Gi0/2&PC2 sur Gi0/2, VLAN 30\\
+SW-DEV&Gi0/3&PC3 sur Gi0/2, VLAN 40\\
+SW-IT&Gi1/0&PC4 sur Gi0/2 et CLIENT1 sur Gi0/3, VLAN 50}
+Chaque commutateur d’accès rejoint CORE-A par Gi0/0 et CORE-B par Gi0/1 selon le relevé de Personne 2. La présence d’un second raccordement n’implique pas que les deux montées transmettent simultanément pour le même VLAN.
+\subt{Préparation des nœuds de service}
+Les carnets décrivent l’installation des systèmes Ubuntu pour WebAPP et DB. Le raccordement a évolué vers un commutateur APP/DB partagé et deux réseaux distincts pour l’identité et la supervision. La disponibilité de ces systèmes est évaluée plus loin à partir de leurs propres essais.
+\note{Limite de la maquette}{Les PAW de la zone d’administration 60 sont représentés initialement par des VPCS. Le câblage de ces nœuds ne garantit ni leur durcissement ni le contrôle effectif des accès administratifs.}
+\source{O0, p. 16–32 et 33–62. O1, p. 10. Rapport de Personne 2, p. 5–6 et 17–23.}

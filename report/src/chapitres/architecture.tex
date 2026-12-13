@@ -1,0 +1,61 @@
+\page{01  /  Architecture}{01\quad PHASE 0}{Répartition des responsabilités}\label{arch}
+\lead{J’ai pris en charge la commutation des deux cœurs, puis le routage de CORE-A et les politiques des réseaux RH et Finance. Ce changement de périmètre selon la couche explique pourquoi les deux commutateurs apparaissent dans les preuves individuelles.}
+\tbl{P{26mm}YY}{\hd{Lot}&\hd{Ma contribution}&\hd{Intervention de Personne 2}\\\midrule
+Plateforme&Connexion depuis CachyOS, création du projet distant et participation au câblage.&Hébergement sous Hyper-V, accès Windows et contrôle du projet partagé.\\\midrule
+Cœur Cisco&Couche 2 sur les deux cœurs. Interfaces routées et HSRP de CORE-A.&Commutateurs d’accès et couche 3 de CORE-B.\\\midrule
+Services&Transit de FW2, LAGG, APP10, Identity et routes RH/Finance.&Accès SOC, DB80 et routes Développement/IT.\\\midrule
+Périmètre&WAN et DMZ sur FW1, transit côté FW2, NAT et retours des réseaux 10, 20, 30 et 70.&Transit côté FW1, leurre, autres réseaux et administration associée.\\\midrule
+Domaine&DC1, forêt, DNS, comptes et stratégies RH/Finance, socle de sécurité du poste.&DC2, NTP sur FW1, jonction du poste, audit et comptes Développement/IT.\\\midrule
+Adressage&Installation DHCP, étendues 20 et 30, relais et ACL associés sur les deux cœurs.&Étendues 40 et 50, relais et ACL correspondants.}
+\subt{Résultats qui dépendent des deux interventions}
+Une réponse reçue par PC1 depuis Internet engage les routes, les règles de transit et la traduction d’adresse. De même, la réplication de l’annuaire dépend du second contrôleur. Je présente ces résultats comme des validations communes et précise, pour chaque essai, le composant que j’ai configuré ou contrôlé.
+\subt{Contrôle complémentaire de Personne 2}
+Sur le poste IT, Personne 2 relève quatre rejets ICMP vers le réseau Développement. Le compteur passe de 11 à 15 sur CORE-A. Cet essai complète les contrôles RH et Finance. Les baux de PC3 et PC4 sont également documentés dans son rapport, p. 120–121.
+\source{Répartition des lots dans les cinq guides individuels, p. 1 de chaque guide. O0, p. 1–15. O4, p. 1–2. O5, p. 1.}
+\page{01  /  Architecture}{01.1\quad PLATEFORME}{Un projet GNS3 partagé}
+\lead{Le dimensionnement des machines virtuelles et la collaboration à distance ont conduit à héberger le laboratoire sur une seule VM GNS3. Les deux clients ouvrent ainsi la même topologie et travaillent sur les mêmes équipements.}
+\begin{center}
+\begin{tikzpicture}
+\node[active,minimum width=5cm](a) at (0,0){\textbf{Client CachyOS}\\Personne 1};
+\node[box,minimum width=5cm](b) at (7,0){\textbf{Client Windows}\\Personne 2};
+\node[core,minimum width=7cm](c) at (3.5,-2.6){\textbf{VM GNS3 sous Hyper-V}\\Projet M352 \& M354};
+\draw[go] (a)--node[lab,sloped,above]{Tailscale}(c);
+\draw[go] (b)--node[lab,sloped,above]{Accès local}(c);
+\node[box,minimum width=10cm](d) at (3.5,-4.7){\textbf{Réseau simulé}\\Cœurs Cisco, pare-feu, serveurs et postes};
+\draw[go](c)--(d);
+\end{tikzpicture}
+\end{center}
+\leg{Accès au serveur de simulation depuis les deux postes.}{O0, p. 1–15.}
+\subt{Séparer l’administration du trafic simulé}
+J’ai raccordé mon poste au réseau privé Tailscale puis configuré le client GNS3 pour utiliser la VM distante. Cette organisation évite de publier le port du serveur GNS3 sur le routeur Internet. Elle sépare également l’accès aux consoles des flux sur lesquels portent les essais de filtrage.
+
+Le contrôle décisif a consisté à ouvrir le projet créé à distance depuis le client Windows. Cette vérification écarte une erreur de méthode possible avec deux installations locales, où chacun pourrait intervenir sur une copie différente.
+\subt{Contraintes de la plateforme}
+Les deux clients dépendent du même hôte physique. La perte de cet hôte interrompt l’ensemble de la maquette. La redondance des équipements testée plus loin s’exerce à l’intérieur de cet environnement commun.
+\source{O0, p. 1–15. Le réseau privé d’administration est volontairement omis du plan d’adressage de l’entreprise.}
+\page{01  /  Architecture}{01.2\quad TOPOLOGIE}{Organisation des zones de confiance}
+\lead{La position de la passerelle détermine où un flux peut être contrôlé. Les départements ont leur passerelle sur les cœurs. Les services, eux, rejoignent le réseau par FW2.}
+\schema{topologie}
+\leg{Topologie logique consolidée. Le trait double représente Po1 et les pointillés la liaison de secours de FW2.}{O0, p. 57–62. O3, p. 29. O4, p. 43–52.}
+\subt{Conséquence pour le filtrage}
+Un paquet émis par les RH vers la Finance peut être routé localement par CORE-A. Il échappe alors aux règles de FW2 et de FW1. À l’inverse, une requête RH vers DC1 quitte le cœur par le transit 190 et traverse FW2. Cette différence impose de placer une première politique sur les interfaces des départements.
+\source{La vue présente les raccordements utiles aux essais. Le réseau d’administration 60, limité à une démonstration par VPCS, est exclu de cette vue.}
+\page{01  /  Architecture}{01.3\quad ADRESSAGE}{Passerelles et réseaux de transit}
+\lead{Le plan d’adressage réserve un sous-réseau par département et par service. Deux préfixes plus courts séparent les liaisons de transit des segments utilisateurs.}
+\tbl{P{30mm}P{35mm}Y}{\hd{Zone}&\hd{Préfixe IPv4}&\hd{Passerelle ou adresses utiles}\\\midrule
+RH · 20&10.10.20.0/24&10.10.20.1, passerelle virtuelle de PC1\\
+Finance · 30&10.10.30.0/24&10.10.30.1, passerelle virtuelle de PC2\\
+Dév. · 40&10.10.40.0/24&10.10.40.1, groupe HSRP 40\\
+IT · 50&10.10.50.0/24&10.10.50.1, groupe HSRP 50\\\midrule
+Application · 10&10.10.10.0/24&10.10.10.1 sur FW2, WebAPP en .10\\
+Identité · 70&10.10.70.0/24&10.10.70.1 sur FW2, DC1 en .10 et DC2 en .11\\
+Base · 80&10.10.80.0/24&Service de données sur le trunk APP/DB\\
+SOC · 90&10.10.90.0/24&10.10.90.1 sur FW2, poste analyste en .20\\\midrule
+DMZ&10.10.100.0/24&FW1 en .1, cible WAF en .10\\
+Leurre&10.10.110.0/24&Zone raccordée à FW1, lot de Personne 2\\\midrule
+Cœurs–FW2&10.10.0.8/29&FW2 en .9, cœurs en .10 et .11, VIP en .12\\
+FW1–FW2&10.10.0.0/30&FW1 en .1 et FW2 en .2}
+\subt{Deux transits aux fonctions distinctes}
+Le /29 accueille les deux adresses physiques des cœurs, l’adresse virtuelle HSRP et celle de FW2. Le /30 ne relie que les pare-feu. FW2 possède donc deux adresses de transit dont la fonction dépend du sens de circulation.
+\note{Point de contrôle}{La destination du service WAF est 10.10.100.10. Une réponse de 10.10.100.1 confirme uniquement que la passerelle de la DMZ est joignable.}
+\source{O2, p. 1–4. O3, p. 9–19. O4, p. 16–17 et 43–52. O5, p. 31 et 51–52.}

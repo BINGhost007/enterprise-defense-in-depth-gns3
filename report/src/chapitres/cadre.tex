@@ -1,0 +1,25 @@
+\page{Introduction}{PAYATLAS\quad / \quad BESOINS MÉTIERS}{Quelles opérations faut-il préserver ?}
+\lead{Chez PayAtlas, entreprise fictive du laboratoire, un utilisateur de Finance doit pouvoir ouvrir sa session et travailler sur ses fichiers sans obtenir les droits du service RH. Son département et le réseau auquel appartient son poste sont deux informations distinctes.}
+\subt{Un poste, deux décisions}
+Le poste Windows CLIENT1 est raccordé au réseau IT. J’y ai ouvert successivement des sessions RH et Finance pour examiner les restrictions et les droits sur les fichiers. À l’inverse, les tests de cloisonnement réseau utilisent les postes légers PC1 et PC2 dans leurs VLAN respectifs. Le succès d’un test sur l’un de ces supports ne suffit donc pas pour conclure sur l’autre.
+\tbl{P{35mm}YY}{\hd{Besoin}&\hd{Risque pour PayAtlas}&\hd{Critère de contrôle}\\\midrule
+Accéder aux services communs&Un poste obtient une adresse mais ne trouve pas le domaine.&Vérifier le bail, les résolveurs attribués et une résolution effective.\\\midrule
+Séparer les dossiers&Un compte accède aux fichiers d’une autre direction.&Relire son propre fichier et constater le refus sur le dossier voisin.\\\midrule
+Maintenir le transit&Le pare-feu sélectionne une interface sans chemin utilisable.&Localiser le trafic sur le second cœur et obtenir une réponse cliente.\\\midrule
+Expliquer un refus&Une panne est interprétée à tort comme un blocage volontaire.&Rapprocher le symptôme d’une entrée de journal ou d’un compteur pertinent.}
+\subt{Lien avec les deux modules}
+M352 couvre ici la conception de la maquette, le placement des contrôles et leur mise en service. Pour M354, la revue porte sur des assertions limitées et vérifiables. Elle distingue les anomalies observées des fonctions qui restent à éprouver. Le suivi centralisé et la reprise sont évalués selon les mêmes critères, même lorsque les pièces manquent.
+\source{Sujet du projet, p. 2–3. Poste CLIENT1 dans le rapport de Personne 2, p. 6 et 101. Essais individuels dans O5, p. 31 et 40–50.}
+\page{Introduction}{MÉTHODE\quad / \quad REVUE TECHNIQUE}{Comment qualifier un résultat ?}
+\lead{La revue porte sur les états capturés jusqu’au 13 décembre 2026. Pour chaque affirmation, j’ai recherché l’observation qui permettrait de la contredire. Le résultat est limité à la source, à la cible et au moment de l’essai.}
+\tbl{P{30mm}YY}{\hd{État}&\hd{Preuve minimale}&\hd{Exemple}\\\midrule
+Configuré&Paramètre visible ou commande présente dans la configuration active.&Une permission TCP vers WebAPP existe.\\\midrule
+Testé&Une opération et son résultat ont été relevés. Le critère peut être en échec.&Lors du premier essai em1 est actif, mais PC1 perd la connectivité.\\\midrule
+Validé&Le résultat satisfait le critère annoncé sur le trajet examiné.&Après correction, les tables MAC et les réponses clientes concordent.\\\midrule
+Non démontré&Les pièces ne permettent pas de conclure sur le service annoncé.&Une transaction en base depuis WebAPP reste à établir.\\\midrule
+Non réalisé dans cette revue&Opération explicitement exclue des travaux présentés.&Aucun exercice de restauration complète ni déploiement de LLM local dans mon périmètre.}
+\subt{Traitement des écarts de version}
+Je retiens l’état de fonctionnement le plus récent pour chaque objet. Ainsi, les deux étendues DHCP apparaissent inactives au cours de la préparation, puis des baux sont enregistrés pour les deux clients. Les deux captures décrivent des instants différents. Pour la même raison, les permissions DNS de phase 4 sont évaluées avec la politique en vigueur lors de cet essai.
+\subt{Attribution et traçabilité}
+Les pièces O0 à O5 identifient les carnets de la maquette. Le rapport du second membre précise ses propres essais. J’ai rapproché les lots par équipement et par fonction, car il numérote l’installation de la plateforme à partir de 1. Les phases de ce rapport commencent à 0. Les essais communs sont signalés comme tels.
+\source{Méthode adaptée de PayAtlas Noir, p. 7–8 et 59. O5, p. 21 et 30–31. Les masques bleus préservent la confidentialité des identifiants techniques.}

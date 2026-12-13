@@ -1,0 +1,11 @@
+\begin{tikzpicture}
+\node[box,minimum width=30mm](a)at(0,0){\textbf{PC1}\\RH};
+\node[active,minimum width=30mm](b)at(4.1,0){\textbf{Cœur actif}\\SVI 20 et 190};
+\node[core,minimum width=30mm](c)at(8.2,0){\textbf{FW2}\\Transit et APP};
+\node[box,minimum width=30mm](d)at(12.3,0){\textbf{WebAPP}\\10.10.10.10};
+\foreach \u/\v/\txt/\rev in {a/b/10.10.20.1/Réseau RH,b/c/10.10.0.9/10.10.0.12,c/d/Réseau APP/10.10.10.1}{
+\draw[go](\u.north)--++(0,1) -|(\v.north west);
+\draw[back](\v.south)--++(0,-1)-|(\u.south east);
+\path(\u.north)--node[lab,above=1.06cm]{\txt}(\v.north);
+\path(\u.south)--node[lab,below=1.06cm]{\rev}(\v.south);}
+\end{tikzpicture}

@@ -1,0 +1,16 @@
+\page{03  /  Services}{03.4\quad CORRESPONDANCE DES INTERFACES}{Du port virtuel à la zone de sécurité}
+\lead{Les numéros d’interface de FW1 diffèrent selon les relevés. Pour déterminer où une règle s’applique, je me suis appuyé sur le réseau directement connecté et sur le nom de zone de la table de routage finale.}
+\tbl{P{27mm}P{30mm}Y}{\hd{Équipement}&\hd{Interface}&\hd{Affectation retenue}\\\midrule
+FW1&em0&Transit 10.10.0.0/30 vers FW2 et routes de retour internes.\\
+FW1&em1&DMZ, réseau 10.10.100.0/24.\\
+FW1&em2&Zone de leurre, réseau 10.10.110.0/24.\\
+FW1&em3&WAN vers le NAT de la plateforme.\\\midrule
+FW2&em2&Transit vers FW1, adresse 10.10.0.2.\\
+FW2&em3 et em4&Identity et SOC respectivement.\\
+FW2&em5.10 et em5.80&Interfaces marquées des deux réseaux de serveurs.\\
+FW2&lagg0&Transit vers les cœurs par em0 ou em1.}
+\subt{Cas de FW1}
+Le tableau de l’autre opérateur attribue em1 au WAN et em3 au leurre. La table finale de FW1 associe em1 au réseau de la DMZ et em3 au WAN. La correspondance retenue ci-dessus est celle de cette table. Elle évite de publier une règle DMZ sur l’interface externe par simple reprise d’un ancien numéro de carte.
+\subt{Cas de la base de données}
+Personne 2 a relevé une entrée ARP vers la passerelle de DB80 et quatre réponses sur quatre depuis FW2 vers 10.10.80.10. De mon côté, j’ai vérifié la passerelle de WebAPP. Ces essais couvrent les deux segments du trunk séparément. Ils ne démontrent pas qu’une application peut effectuer une requête SQL entre eux.
+\source{O3, p. 9–19 et 30. O4, p. 48–49. Rapport de Personne 2, p. 5 et 39–40. Les coordonnées WAN de l’hôte sont exclues.}

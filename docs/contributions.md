@@ -1,15 +1,14 @@
 # Individual contributions
 
-**Yahya Dkiouak — Person 1.** The project is collaborative; the complete architecture is shared work, not a claim of sole authorship.
+**Yahya DKIOUAK — Person 1.** This repository documents my individual work within a collaborative academic project. The overall topology and joint results are not solely my work.
 
-| Workstream | Person 1 assignment | Documented state |
-| --- | --- | --- |
-| Shared environment | Remote server collaboration, authentication and infrastructure preparation | Working setup and fixes described in personal notes; infrastructure preparation also includes joint work |
-| Phase 1 | Both cores: VTP, STP, LACP, department trunk coordination | Reported configuration and member-link tests |
-| Phase 2 | CORE-A SVIs and HSRPv2; PC1/PC2 tests | Normal core HSRP roles corroborated; screenshot evidence for failover not available |
-| Phase 3 | CORE-A, Identity/APP interfaces, Failover LAGG, two department routes and diagnostic rules | Recorded in personal notes; failover limitation identified |
-| Phase 4 | FW1 WAN/DMZ, FW2 upstream and NAT disabled, assigned routes/NAT/rules, HR/Finance ACLs on both cores | Routing/ACL CLI and screenshot references; not all results independently verified |
-| Phase 5 | DC1 forest/DNS, HR/Finance OU/group/policy work, DHCP install/scopes, relay and ACLs | HR/Finance leases, directory membership and ACL definitions evidenced; replication and all-department acceptance pending |
-| Phase 5 later gates | Secure channel, workstation baseline, HR/Finance GPOs, NTFS, integrated tests, backup | HR/Finance user GPOs and Pilot workstation baseline configuration evidenced; secure channel, effective GPOs, NTFS and backup tests pending |
+| Phase | My contribution | Shared work / Person 2 |
+|---|---|---|
+| 0 | Remote GNS3 client, shared project and service-node preparation | Person 2 hosted the VM; joint topology setup |
+| 1 | VTP, VLANs, trunks, PVST+ and LACP on both cores | Access switching and joint member-link tests |
+| 2 | CORE-A SVIs, HSRPv2 and gateway testing | CORE-B routing and complementary HSRP states |
+| 3 | Identity and APP interfaces, FW2 failover LAGG, CORE-A routes, HR/Finance return routes | SOC/DB interfaces, CORE-B routes and shared connectivity checks |
+| 4 | FW1 WAN/DMZ, FW2 transit, assigned return routes and source NAT, HR/Finance ACLs on both cores | FW1 transit/deception, DEV/IT controls, joint backup-path diagnosis and retest |
+| 5 | DC1 forest, AD DS/DNS, DHCP service and HR/Finance scopes, relays/ACLs, HR/Finance user GPOs, workstation baseline and NTFS tests | DC2, NTP service, client domain join, audit GPOs and DEV/IT work; joint replication and workstation checks |
 
-Person 2 shares firewall and network tasks, owns CORE-B in later core phases, DEV/IT policy, DC2 and associated directory work. Further team responsibilities and names will be confirmed with the group. Do not attribute Wazuh, deception, WAF or application deployment to an individual without confirmation.
+See [phase notes](phases.md), [test matrix](../validation/README.md) and the [individual French report](../report/M352-M354-PROJECT.pdf) for evidence and limitations. Additional team member names and publication approval are to be confirmed. WAF/database transactions, centralized SOC handling, full core failure and restore tests remain open.

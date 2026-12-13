@@ -1,0 +1,21 @@
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[box,minimum width=4cm] (wan) at (0,0){\textbf{Internet simulé}\\NAT de GNS3};
+\node[core,minimum width=4cm] (fw1) at (0,-2.1){\textbf{FW1 · OPNsense}\\Périmètre et NAT};
+\node[box,minimum width=3.6cm] (dmz) at (5.35,-2.1){\textbf{DMZ}\\WAF · 10.10.100.10};
+\node[box,minimum width=3.6cm] (dec) at (-5.35,-2.1){\textbf{Leurre}\\10.10.110.0/24};
+\node[core,minimum width=4cm] (fw2) at (0,-4.8){\textbf{FW2 · pfSense}\\Filtrage interne};
+\node[active,minimum width=3.6cm] (app) at (-5.35,-4.8){\textbf{SW-APP-DB}\\APP 10 · DB 80};
+\node[active,minimum width=3.6cm] (id) at (5.35,-4.8){\textbf{Identity 70}\\DC1 et DC2};
+\node[box,minimum width=3.6cm] (soc) at (5.35,-6.7){\textbf{SOC 90}\\Poste analyste};
+\node[active,minimum width=3.6cm] (a) at (-3.7,-9){\textbf{CORE-A}\\HSRP actif};
+\node[box,minimum width=3.6cm] (b) at (3.7,-9){\textbf{CORE-B}\\HSRP en attente};
+\draw[wire] (wan)--(fw1) (dec)--(fw1)--(dmz) (fw1)--node[lab]{10.10.0.0/30}(fw2) (app)--(fw2)--(id);
+\draw[wire] (fw2.south east) ++(-.45,0) |- (soc.west);
+\draw[wire,sea,very thick] (fw2.south)++(-.8,0)--(-.8,-6.2)-|node[lab,pos=.25]{em0} (a.north);
+\draw[wire,dashed] (fw2.south)++(.55,0)--(.55,-7.35)-|node[lab,pos=.24]{em1 · secours} (b.north);
+\draw[wire,double] (a)--node[lab]{Po1 · LACP}(b);
+\node[lab] at (0,-8.13){Transit 190 · 10.10.0.8/29};
+\foreach \x/\t/\v in {-5.55/RH/20,-1.85/Finance/30,1.85/Dév./40,5.55/IT/50}{
+\node[box,minimum width=3.1cm] (d\v) at (\x,-12){\textbf{\t}\\VLAN \v};
+\draw[draw=line] (a.south)--(d\v.north) (b.south)--(d\v.north);}
+\end{tikzpicture}

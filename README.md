@@ -1,82 +1,55 @@
 # PayAtlas — Enterprise Network Security & Defense in Depth
 
-**Academic team project · ENSA Tétouan · 2026–2027**
-**Status: In development — documentation checkpoint: 10 December 2026**
+**Enterprise network security and access control in GNS3** · ENSA Tétouan · GCSE3 · 2026–2027
 
-A collaborative GNS3 lab simulating a segmented enterprise network with redundant Cisco switching, layered OPNsense and pfSense firewalls, centralized Windows identity services and a roadmap for security auditing and SOC monitoring.
+**Yahya DKIOUAK — Person 1** · Collaborative academic project (M352 & M354)
 
-This repository presents the shared architecture and the individual workstream of **Yahya Dkiouak (Person 1)**. It is not a final deployment report or a production-ready security architecture.
+**Status:** Work in progress · Evidence updated 13 December 2026
 
-## Architecture
+PayAtlas is a fictional company with four departments sharing an Active Directory domain. I built the core switching layer and worked on routing, firewall policy and identity controls with a second operator. This repository documents my contribution across phases 0–5 and identifies where the results depend on both operators.
 
-![PayAtlas logical architecture](assets/topology/logical-architecture.svg)
+[Read the French report](report/M352-M354-PROJECT.pdf) · [Explore the test matrix](validation/README.md) · [Review configuration excerpts](configs/README.md)
 
-[View the original GNS3 topology screenshot](assets/topology/gns3-topology.png).
+![Logical topology of PayAtlas](assets/architecture.svg)
 
-The logical diagram groups service networks and simplifies individual cable paths. Its status labels distinguish implementation evidence from pending service validation. Automatic virtual carrier-loss detection remains unresolved; the two firewalls do not form an HA pair.
+[Original GNS3 topology (10 December 2026)](assets/gns3-topology.png) · [Failover retest diagram](assets/failover.svg)
 
-The topology includes two core switches, four departmental networks, two firewalls, isolated service zones, an identity network, a DMZ, a deception zone and a designated SOC network. Nodes shown in the topology are not necessarily running or fully configured. The administration zone is a demonstration placeholder.
+The logical view simplifies physical links. The original GNS3 capture is historical, not a new live-state inspection.
 
-See [architecture and design decisions](docs/architecture.md) for the logical layout and revised address plan.
+## What the tests showed
 
-## Individual contribution — Yahya Dkiouak
+- **A selected backup link can still drop traffic.** FW2 switched to em1 while the far-end switch port was shut. After the port was restored, MAC learning and client probes confirmed the secondary path. [Failure and retest](docs/architecture.md)
+- **DNS success changed meaning during deployment.** Direct public DNS worked during initial egress checks. After domain rollout, the same path was denied while internal resolvers still returned external answers. [Policy decisions](docs/security.md)
+- **Identity and network location were tested separately.** Two accounts on the same Windows workstation could use their own folders and were denied cross-department access. VPCS clients provided separate network tests. [Evidence index](validation/README.md)
 
-- Shared remote GNS3 environment over Tailscale: server connectivity, authenticated API access and collaboration setup.
-- Cisco core switching: VLANs, VTP v2, PVST+, 802.1Q trunks and two-member LACP EtherChannel.
-- CORE-A Layer 3 SVIs, HSRPv2 and routing; coordination with the CORE-B workstream.
-- Internal pfSense firewall: Identity and APP interfaces, failover LAGG and static routes.
-- Perimeter OPNsense and internal firewall policy: routing, outbound NAT, HR/Finance access policy and ingress ACLs on both cores.
-- Windows identity workstream: DC1, DNS, HR/Finance directory structure, DHCP scopes, relay and access-policy refinement; HR/Finance user GPOs and a Pilot OU workstation security baseline configured. Client-side verification is ongoing.
+## Engineering scope
 
-The exact boundary between assignments, reported work and evidence is maintained in [individual contributions](docs/contributions.md).
-
-## Implementation progress
-
-| Workstream | Current documentation status |
-| --- | --- |
-| Shared lab preparation | Working environment reported in notes |
-| Phase 1 — Core switching | LACP member failure tests reported; later CLI corroborates healthy bundle |
-| Phase 2 — Core routing and HSRP | Normal HSRP roles corroborated by later CLI; failover evidence outstanding |
-| Phase 3 — Internal firewall | Interface/routing work documented; virtual carrier-loss limitation identified |
-| Phase 4 — Perimeter and baseline policy | Routing, NAT and ACL work recorded; selected NAT, ACL and guest-link recovery evidence reviewed |
-| Phase 5 — Identity and DHCP | In progress; HR/Finance DHCP, DNS and ICMP isolation evidenced; directory membership and GPO configuration documented; client enforcement pending |
-| Application, WAF, deception, auditing and SOC | Planned or topology placeholders; service-level verification not established |
-
-## Technical documentation
-
-| Document | Scope |
-| --- | --- |
-| [Project scope](docs/project-scope.md) | Academic requirements and boundaries |
-| [Architecture](docs/architecture.md) | Network zones, design changes and routing |
-| [Individual contributions](docs/contributions.md) | Person 1 responsibilities and team attribution |
-| [Lab setup](docs/phases/00-lab-setup.md) | Shared GNS3, VM setup and troubleshooting |
-| [Phase 1](docs/phases/01-core-switching.md) | VLANs, VTP, STP, LACP |
-| [Phase 2](docs/phases/02-core-routing.md) | SVIs and HSRPv2 |
-| [Phase 3](docs/phases/03-internal-firewall.md) | pfSense routing and LAGG |
-| [Phase 4](docs/phases/04-perimeter-security.md) | OPNsense, NAT, filtering and ACLs |
-| [Phase 5](docs/phases/05-identity-dhcp.md) | AD DS, DNS, DHCP and Group Policy |
-| [Validation register](docs/validation.md) | Reported results, CLI evidence and pending tests |
-| [Roadmap](docs/roadmap.md) | Next implementation and documentation checkpoints |
+| My work · Person 1 | Person 2 | Joint checks |
+|---|---|---|
+| Both cores at Layer 2, CORE-A SVIs and HSRP, FW2 failover, APP and Identity | Access switching, CORE-B routing, DB and SOC interfaces | Transit, MAC movement and end-to-end reachability |
+| FW1 WAN and DMZ, HR and Finance ACLs, selected return routes and source NAT | FW1 transit and deception, Development and IT policy, remaining NAT | Egress and directional isolation |
+| DC1, forest, DNS, DHCP service, HR and Finance, workstation baseline and NTFS | DC2, NTP service, domain join, audit policies, Development and IT | Replication, time hierarchy and workstation behavior |
 
 ## Technology stack
 
-GNS3 · Cisco IOSvL2 · OPNsense · pfSense · Windows Server · Active Directory · DNS · DHCP · Ubuntu Server · Tailscale · Wireshark. Wazuh, reverse proxy/WAF and PostgreSQL are part of the intended service architecture; completed service integration is not claimed.
+| Layer | Technologies |
+|---|---|
+| Lab | GNS3, Cisco IOSvL2, VPCS, Wireshark |
+| Network | 802.1Q, VTP v2, PVST+, LACP, SVIs, HSRPv2, static routes, ingress ACLs |
+| Firewalls | OPNsense, pfSense, failover LAGG, source NAT, stateful rules |
+| Identity and endpoints | Windows Server, AD DS, DNS, DHCP, NTP, GPO, Windows Firewall, NTFS, PowerShell |
+| Planned or incompletely verified services | WAF, PostgreSQL, Wazuh/SOC, deception, privileged administration |
 
-## Team and publication
+## Repository guide
 
-- Yahya Dkiouak — Person 1 workstream.
-- Other team members and their responsibilities will be added with their agreement.
+| Resource | Purpose |
+|---|---|
+| [Individual contributions](docs/contributions.md) | Personal responsibilities, shared results and scope boundaries |
+| [Roadmap](docs/roadmap.md) | Remaining validation and future implementation |
+| [Phase notes](docs/phases.md) | Implementation decisions and ownership by phase |
+| [IP plan](docs/addressing.md) | Subnets, transit peers, gateways and DHCP |
+| [Architecture](docs/architecture.md) | Forwarding paths and failover analysis |
+| [Security policy](docs/security.md) | Enforcement points and outstanding risks |
+| [Report source](report/src/README.md) | Modular XeLaTeX project, TikZ and cropped evidence |
 
-This repository intentionally excludes raw notes, passwords, private remote-access details, appliance images, configuration exports and full project backups. The lab is for authorized academic simulation. Team publication permission and screenshot review are required before public release.
-
-## Selected validation evidence
-
-- [Core switching — surviving VLAN20 ARP](assets/evidence/phase-01/arp-surviving-gi1-2.png)
-- [Perimeter — source NAT](assets/evidence/phase-04/opnsense-source-nat.png)
-- [Failover troubleshooting — backup member active](assets/evidence/phase-04/lagg-backup-active.png)
-- [Identity — active HR and Finance leases](assets/evidence/phase-05/dc1-hr-fin-leases.png)
-
-- [Identity — HR/Finance group membership](assets/evidence/phase-05/hr-fin-users-groups-membership.png)
-- [Endpoint hardening — Pilot workstation GPO](assets/evidence/phase-05/ws-baseline-gpo-settings.png)
-
-See the [evidence index](assets/evidence/README.md) for all reviewed captures and limitations.
+**Scope boundary.** Automatic virtual carrier-loss detection remains unresolved; the successful guest-NIC retest does not prove automatic recovery from a remote switch shutdown. Full core loss, application delivery through the WAF, a database transaction, centralized SOC alert handling and disaster recovery remain unverified. The repository contains selected sanitized evidence from the December 2026 lab. It excludes live access details, appliance images, complete configurations, raw conversations and private source documents.

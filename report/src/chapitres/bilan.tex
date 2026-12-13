@@ -1,0 +1,53 @@
+\page{06  /  Résultats}{06.4\quad SYNTHÈSE}{Bilan des validations}\label{bil}
+\lead{Les vérifications associent les états des équipements aux essais réalisés depuis les postes. Le niveau de preuve varie selon que l’on dispose d’un résultat client, d’un relevé de configuration ou d’un scénario encore à tester.}
+\tbl{P{33mm}P{39mm}Y}{\hd{Objet}&\hd{Résultat}&\hd{Portée de la validation}\\\midrule
+Interconnexion&\hd{Observé}&Po1 reste en service après perte de Gi0/0. Le débit résiduel n’a pas été mesuré.\\\midrule
+Passerelles&\hd{Élection confirmée}&Cinq groupes HSRP cohérents. Arrêt complet de CORE-A non couvert.\\\midrule
+Transits et NAT&\hd{Observé}&Sortie TCP 443 depuis RH et Finance. Les adresses privées sont conservées jusqu’à FW1.\\\midrule
+Filtrage&\hd{Observé}&Refus administratifs et traces Cisco concordent pour les destinations testées.\\\midrule
+Secours de FW2&\hd{Observé}&Passage par CORE-B et rétablissement. Délai de convergence inconnu.\\\midrule
+Domaine et heure&\hd{Observé sur DC1}&Résumé de réplication sans échec et synchronisation sur FW1.\\\midrule
+DHCP et DNS&\hd{Observé}&Deux baux actifs, résolution interne et refus du DNS public direct testé.\\\midrule
+GPO et NTFS&\hd{Observé sur CLIENT1}&Restrictions utilisateur et différences de droits entre comptes.\\\midrule
+WAF vers WebAPP&\textcolor{gold}{À démontrer}&Les permissions et le ping de passerelle ne démontrent pas une requête HTTP relayée.}
+\subt{Conservation de l’état final}
+Les configurations des deux cœurs ont été enregistrées. Une archive regroupe les exports de DC1, notamment les objets d’annuaire, les appartenances aux groupes, la configuration DHCP et les stratégies. Elle permet de comparer des états de configuration. La restauration de DC1 à partir d’une sauvegarde d’état système reste à éprouver.
+\source{O4, p. 23–27 et 38–52. O5, p. 31–32 et 41–52. Détail des exports en annexe B.}
+\page{Conclusion}{SYNTHÈSE INDIVIDUELLE}{Conclusion générale}\label{conc}
+\lead{La séparation des départements repose d’abord sur le filtrage au cœur du réseau. Dès lors que les SVI assurent le routage local, une partie des échanges peut atteindre sa destination sans jamais passer par un pare-feu.}
+J’ai traité cette contrainte en plaçant les ACL RH et Finance sur les deux cœurs et en réservant à FW2 le filtrage des services qui le traversent. FW1 contrôle les échanges avec la DMZ et Internet. La conservation des adresses sources jusqu’au périmètre permet de distinguer les réseaux d’origine au moment d’appliquer les règles de sortie.
+
+Le passage au domaine a fait évoluer les critères de validation. Une résolution directe auprès de 1.1.1.1 constituait un résultat utile pour vérifier la connectivité initiale. Une fois les DNS internes disponibles, cette même réussite aurait signalé un écart par rapport à la politique recherchée. Le contrôle final associe donc un refus vers l’extérieur et une résolution réussie par la voie autorisée.
+\subt{Enseignement du test de secours}
+Le premier essai a révélé une divergence entre l’état annoncé par pfSense et le service reçu par l’utilisateur. La carte de secours était active alors que le port correspondant du cœur était fermé. Après correction, le rapprochement des tables MAC et des réponses clientes a permis de situer le chemin de secours sans confondre bascule de liaison et changement de passerelle.
+\subt{Vérifications prioritaires}
+Un prochain exercice de disponibilité devrait maintenir une session et des sondes horodatées pendant la perte de CORE-A. Il permettrait de mesurer le délai de reprise de la passerelle et de vérifier si les sessions ouvertes survivent au changement de chemin.
+
+Pour la chaîne applicative, le contrôle attendu est une requête adressée au WAF, rapprochée de son traitement par WebAPP. Pour l’identité, la priorité est une restauration contrôlée de DC1. Ces deux essais apporteraient des preuves de service et de reprise qui manquent encore aux relevés de configuration.
+\source{Périmètre des conclusions limité aux phases 0 à 5 et aux essais décrits dans les annexes.}
+\page{Références}{DOCUMENTATION}{Références}\label{bib}
+\subt{Cadre et guides de réalisation}
+\textbf{A. Harchaoui.} \textit{Project description — Module M352 \& M354}. Université Abdelmalek Essaâdi, ENSA Tétouan, GCSE3, année 2026–2027, p. 1–3.
+
+\textit{GNS3 Project Implementation Guide}, version du 27 octobre 2026. Architecture initiale du laboratoire.
+
+\textit{NETBASE, guides individuels de Personne 1}. Phase 1, commutation, v5.4.1. Phase 2, CORE-A et HSRP, v1.2. Phase 3, routage et transit, répartition fondée sur la v1.2. Phases 4 et 5, périmètre, identité et sécurité du domaine, v1.2.
+\subt{Pièces techniques du laboratoire}
+\textit{PayAtlas Noir}, version du 13 décembre 2026, p. 7–8 et 59–67. \textit{PayAtlas — Enterprise network security lab, Build report}, Personne 2, décembre 2026, p. 5–6, 39, 101 et 120–121. Les codes O0 à O5 renvoient aux pages des carnets Obsidian.
+\tbl{P{13mm}YP{18mm}}{\hd{Code}&\hd{Titre du document}&\hd{Pages}\\\midrule
+O0&1-Documentation 1 · Plateforme et câblage&1–62\\
+O1&2-Phase 1 · Configuration 1 · CORE A, CORE B · Person 1&1–22\\
+O2&3-Phase 2 · Layer 3 Core routing and HSRP&1–4\\
+O3&4-Phase 3 · FW2 pfSense · Interfaces and routing&1–30\\
+O4&5-Phase 4 · Perimeter \& Baseline Policies&1–52\\
+O5&6-Phase 5 · Identity, DHCP and domain security&1–52}
+\subt{Références techniques officielles}
+{\small Les titres sont des liens vers les documents en ligne consultés le 13 décembre 2026.\par}
+\newcommand{\tech}[4]{\par\hangindent=10mm\makebox[10mm][l]{\bfseries #1}#2. \href{#3}{#4}.\par}
+\tech{T1}{Netgate}{https://docs.netgate.com/pfsense/en/latest/interfaces/lagg.html}{LAGG (Link Aggregation), mode Failover}
+\tech{T2}{Netgate}{https://docs.netgate.com/pfsense/en/latest/nat/outbound.html}{Outbound NAT, modes de traduction sortante}
+\tech{T3}{OPNsense}{https://docs.opnsense.org/manual/nat.html}{Network Address Translation}
+\tech{T4}{Microsoft Learn}{https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/dns-and-ad-ds}{DNS and AD DS}
+\tech{T5}{Microsoft Learn}{https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/how-the-windows-time-service-works}{How the Windows Time Service Works}
+\tech{T6}{R. Droms, IETF, mars 1997}{https://www.rfc-editor.org/rfc/rfc2131.html}{RFC 2131, Dynamic Host Configuration Protocol, § 4.3.1}
+\tech{T7}{Cisco}{https://www.cisco.com/c/en/us/support/docs/ip/hot-standby-router-protocol-hsrp/9234-hsrpguidetoc.html}{Understand the Hot Standby Router Protocol Features and Functionality}

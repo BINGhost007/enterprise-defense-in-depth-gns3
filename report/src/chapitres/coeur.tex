@@ -1,0 +1,58 @@
+\page{02  /  Cœur de réseau}{02.1\quad PHASE 1}{Transport des VLAN entre les cœurs}\label{core}
+\lead{Les quatre commutateurs d’accès disposent de deux montées. J’ai limité chaque trunk départemental au VLAN utile et au VLAN natif, tandis que le lien inter-cœurs transporte les quatre départements et le transit 190.}
+\pic{.79}{trunk}
+\leg{VLAN autorisés sur CORE-A. Les quatre ports physiques desservent l’accès et Po1 relie les cœurs.}{O1, p. 10.}
+\subt{Cohérence du niveau 2}
+Le rôle serveur VTP de CORE-A et le rôle client de CORE-B centralisent la gestion des VLAN du cœur. Le contrôle des trunks reste nécessaire après la création des VLAN. Un VLAN peut exister dans la base locale et manquer dans la liste autorisée d’une liaison.
+
+J’ai privilégié CORE-A pour l’élection de la racine Spanning Tree, en cohérence avec son rôle futur de passerelle active. Sur le VLAN 20, les identifiants de racine et de pont coïncident sur CORE-A.
+\pic{.63}{root}
+\leg{État de l’instance STP du VLAN 20 sur CORE-A.}{O1, p. 11.}
+\source{O1, p. 6–16. Les accès départementaux sont raccordés par Personne 2. La vérification présentée porte sur les ports de cœur.}
+\page{02  /  Cœur de réseau}{02.2\quad PHASE 1}{Perte d’un membre de Po1}
+\lead{J’ai regroupé Gi0/0 et Gi1/2 dans le port-channel Po1. Pour Spanning Tree, les deux liaisons constituent un chemin logique unique entre CORE-A et CORE-B.}
+\subt{État initial}
+\pic{.79}{po}
+\leg{Po1 est en service. Les deux indicateurs P confirment la participation des interfaces au groupe LACP.}{O1, p. 10.}
+\subt{État dégradé}
+\pic{.79}{down}
+\leg{Après la coupure de Gi0/0, Gi1/2 reste membre de Po1.}{O1, p. 18.}
+\tbl{P{33mm}P{36mm}Y}{\hd{Observation}&\hd{État de Po1}&\hd{Interprétation}\\\midrule
+Deux membres P&SU&Port-channel de couche 2 utilisé.\\
+Gi0/0 en D&SU&Le chemin logique reste disponible via Gi1/2.\\
+Retour des liens&SU&Les deux membres sont à nouveau groupés sur chaque cœur.}
+\subt{Portée du test}
+Le maintien de Po1 est déterminant lorsque FW2 utilise sa liaison de secours vers CORE-B alors que la passerelle des utilisateurs reste active sur CORE-A. Dans ce cas, le trafic du transit doit encore circuler entre les cœurs.
+
+La capture établit l’état du groupe pendant la perte d’un membre. Elle ne fournit ni mesure de débit résiduel ni série temporelle permettant de quantifier les pertes au moment de la transition.
+\source{O1, p. 17–22. État final des deux groupes dans O5, p. 51–52.}
+\input{chapitres/arp}
+\page{02  /  Cœur de réseau}{02.3\quad PHASE 2}{Passerelles virtuelles des cinq VLAN}
+\lead{Les postes utilisent une adresse virtuelle stable. Les deux cœurs conservent chacun une adresse propre pour le routage, les relais DHCP et le diagnostic.}
+J’ai activé le routage sur CORE-A et créé cinq interfaces VLAN, ou SVI. Pour chaque groupe HSRPv2, sa priorité de 110 le place devant CORE-B, configuré à 100 par Personne 2. La préemption permet à CORE-A de reprendre le rôle actif après son retour [T7].
+\tbl{P{24mm}YYY}{\hd{Groupe}&\hd{CORE-A}&\hd{CORE-B}&\hd{IP virtuelle}\\\midrule
+20 · RH&10.10.20.2&10.10.20.3&10.10.20.1\\
+30 · Finance&10.10.30.2&10.10.30.3&10.10.30.1\\
+40 · Dév.&10.10.40.2&10.10.40.3&10.10.40.1\\
+50 · IT&10.10.50.2&10.10.50.3&10.10.50.1\\
+190 · Transit&10.10.0.10&10.10.0.11&10.10.0.12}
+\subt{Essai depuis le département RH}
+\pic{.70}{ping}
+\leg{PC1, initialement en 10.10.20.250, reçoit les réponses de 10.10.20.1.}{O2, p. 3.}
+PC1 atteint aussi les adresses propres des deux cœurs. PC2 joint sa passerelle 10.10.30.1. Ces essais précèdent les restrictions et le déploiement DHCP. Les adresses statiques en .250 expliquent leur présence dans les premières traces de filtrage.
+\note{Un groupe particulier}{L’adresse 10.10.0.12 sert à FW2 pour le retour vers les départements. Aucun poste utilisateur ne la reçoit comme passerelle.}
+\source{O2, p. 1–4. O5, p. 30 et 51–52.}
+\page{02  /  Cœur de réseau}{02.4\quad PHASE 2}{Contrôle de l’élection HSRP}
+\lead{La première sortie de CORE-A annonçait cinq groupes actifs avec un voisin encore inconnu. J’ai retenu les deux états complémentaires relevés une fois le laboratoire configuré.}
+\subt{CORE-A · passerelle active}
+\pic{.93}{hsA}
+\subt{CORE-B · passerelle en attente}
+\pic{.93}{hsB}
+\leg{Les deux cœurs reconnaissent le même couple actif/secours et les mêmes adresses virtuelles.}{O5, p. 51–52.}
+\subt{Trois mécanismes, trois objets de contrôle}
+\tbl{P{30mm}P{50mm}Y}{\hd{Mécanisme}&\hd{Objet protégé}&\hd{Preuve retenue}\\\midrule
+LACP&Liaison logique inter-cœurs&Po1 reste utilisé avec un seul membre.\\
+HSRP&Adresse de passerelle&Les deux pairs s’identifient sur les cinq groupes.\\
+LAGG de FW2&Raccordement du pare-feu interne&Un essai contrôlé fait passer les flux par CORE-B, p. \pageref{secours}.}
+La prise de relais par la seconde carte de FW2 reste compatible avec un CORE-A actif. Pour établir une reprise HSRP complète, il faudrait en plus observer le changement de rôle de CORE-B et la continuité des échanges utilisateurs pendant l’indisponibilité de CORE-A.
+\source{État initial dans O2, p. 1. Vérification croisée dans O5, p. 51–52.}

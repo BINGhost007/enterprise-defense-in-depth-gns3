@@ -1,0 +1,15 @@
+\page{05  /  Identité}{05.7\quad CONTRÔLE DES HABILITATIONS}{Essais croisés sur les fichiers}
+\lead{Pour vérifier la portée des autorisations affichées, j’ai comparé des opérations réalisées sous les deux identités sur CLIENT1. Chaque compte écrit puis relit un fichier témoin dans son dossier avant de tenter un accès au dossier voisin.}
+\tbl{P{30mm}YY}{\hd{Opération}&\hd{Session RH}&\hd{Session Finance}\\\midrule
+Fichier propre&Écriture et relecture du témoin RH réussies.&Écriture et relecture du témoin Finance réussies.\\\midrule
+Lecture croisée&Lecture du fichier Finance refusée.&Lecture du fichier RH refusée.\\\midrule
+Création croisée&Écriture refusée dans Finance.&Écriture refusée dans RH.\\\midrule
+Dossier parent&Création d’un répertoire refusée.&Création d’un répertoire refusée.}
+\pic{.85}{refus-rh}
+\leg{Le compte RH relit son témoin, puis reçoit un refus explicite pour la lecture du fichier Finance.}{O5, p. 45.}
+\pic{.85}{ecriture-rh}
+\leg{Le refus concerne également la création d’un nouveau fichier dans le dossier Finance.}{O5, p. 45.}
+\pic{.85}{refus-fin}
+\leg{Opération inverse sous le compte Finance. La lecture du fichier RH est refusée.}{O5, p. 44.}
+La console affiche aussi un message de chemin introuvable. Ce message seul serait ambigu. Le refus explicite, la relecture du fichier par son propriétaire et la comparaison des droits effectifs permettent de rattacher le résultat au contrôle d’accès.
+\source{O5, p. 44–45 et 49–50. Les fichiers témoins sont locaux et ne contiennent aucune donnée métier réelle.}

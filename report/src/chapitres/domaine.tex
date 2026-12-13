@@ -1,0 +1,21 @@
+\page{05  /  Identité}{05.1 bis\quad CONTRÔLES CROISÉS}{Deux résolveurs et une référence horaire}
+\lead{La présence de deux adresses DNS dans un bail indique au client où envoyer ses requêtes. Elle ne garantit ni que les deux serveurs répondent ni qu’ils traitent les mêmes noms.}
+\subt{Résolution d’un nom du domaine}
+\pic{.93}{dns-dc}
+\leg{Une requête adressée à 10.10.70.11 renvoie l’adresse de dc2.payatlas.test.}{O5, p. 15.}
+\subt{Résolution d’un nom externe}
+\pic{.93}{dns-ext}
+\leg{Le résolveur de DC1 renvoie des adresses IPv4 pour example.com.}{O5, p. 15.}
+La première réponse porte sur un nom géré localement. La seconde concerne un nom extérieur à la zone. Le redirecteur configuré sur DC1 est FW1. Une réponse isolée ne prouve pas que cette requête particulière a quitté le cache du serveur.
+\subt{Chaîne horaire relevée par les deux opérateurs}
+\begin{center}
+\begin{tikzpicture}
+\node[core,minimum width=31mm](a) at (0,0){\textbf{FW1}\\NTP};
+\node[active,minimum width=30mm](b) at (5,0){\textbf{DC1}\\PDC};
+\node[box,minimum width=39mm](c) at (10.5,0){\textbf{DC2 et CLIENT1}\\Domaine};
+\draw[go](a)--node[lab]{O5}(b);\draw[go](b)--node[lab]{Pers. 2}(c);
+\end{tikzpicture}
+\end{center}
+\leg{Sens de distribution de la référence horaire, de la source vers ses clients.}{O5, p. 14. Rapport de Personne 2, p. 121.}
+Mon relevé confirme la source de DC1. Personne 2 rapporte que DC2 et CLIENT1 se synchronisent sur DC1. Cette cohérence au moment des contrôles ne quantifie pas la dérive des horloges en cas de déconnexion prolongée.
+\source{O5, p. 10–15. Rapport de Personne 2, p. 121. Microsoft Learn [T4, T5].}

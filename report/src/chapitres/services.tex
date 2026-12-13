@@ -1,0 +1,41 @@
+\page{03  /  Services}{03.1\quad PHASE 3}{Les interfaces de FW2}\label{srv}
+\lead{J’ai raccordé les services d’identité et l’application à pfSense selon deux modes différents. Le réseau d’identité dispose d’une interface dédiée. L’application partage son support physique avec la base de données.}
+\tbl{P{33mm}P{45mm}Y}{\hd{Zone}&\hd{Raccordement}&\hd{Fonction}\\\midrule
+Identity 70&Interface dédiée, sans marquage&Passerelle 10.10.70.1 des contrôleurs de domaine.\\
+APP10&Sous-interface 802.1Q, VLAN 10&Passerelle 10.10.10.1 de WebAPP.\\
+DB80&Sous-interface 802.1Q, VLAN 80&Même support que APP10, interface logique de Personne 2.\\
+SOC 90&Interface dédiée&Accès d’administration depuis le poste analyste, lot de Personne 2.\\
+Transit 190&LAGG de secours, em0 et em1&Adresse 10.10.0.9 portée par l’agrégat.}
+\subt{Identifier les interfaces sans ambiguïté}
+Avant l’affectation, j’ai rapproché les adresses MAC des cartes présentées par GNS3 de celles que voit pfSense. Ce contrôle évite de déduire le rôle d’un port de son seul numéro. Il est particulièrement important lorsque l’interface d’administration permet déjà d’accéder au pare-feu.
+
+Sur le trunk de services, la séparation est assurée par les identifiants 10 et 80. La passerelle applicative appartient à la sous-interface 10. Les postes du réseau d’identité, eux, envoient leurs trames sans marquage vers leur passerelle dédiée.
+\subt{Deux raccordements, une adresse de transit}
+Le LAGG utilise em0 comme membre principal et em1 comme secours. Les ports côté Cisco appartiennent au VLAN 190 en mode accès. Le mode de secours permet de répartir les deux cartes entre deux commutateurs distincts sans leur imposer de former un agrégat LACP commun [T1].
+\source{O3, p. 2–5, 9–16 et 29–30. Guide individuel de phase 3, p. 2.}
+\page{03  /  Services}{03.2\quad PHASE 3}{Le chemin retour vers les départements}
+\lead{L’adresse de FW2 et l’adresse virtuelle des cœurs appartiennent au même transit. Le trajet aller utilise la première et le trajet retour la seconde.}
+\schema{aller}
+\leg{Chemin de routage prévu entre RH et WebAPP. En vert, le sens aller. En pointillés, le retour.}{O3, p. 16–19. O4, p. 43.}
+\subt{Depuis le cœur}
+CORE-A connaît directement les quatre réseaux départementaux. J’ai ajouté les routes vers les réseaux 10.10.10.0/24, 10.10.70.0/24, 10.10.80.0/24 et 10.10.90.0/24 avec 10.10.0.9 comme prochain saut. Ces routes explicites indiquent la place des services dans l’architecture avant l’ajout de la route par défaut.
+\subt{Depuis le pare-feu interne}
+\pic{1}{rt}
+\leg{Routes statiques de FW2 vers les VLAN 20 et 30 via la passerelle virtuelle en .12.}{O3, p. 18.}
+FW2 dispose d’interfaces directement connectées aux services. Pour retourner vers un client RH ou Finance, il lui faut en revanche une route vers le cœur. L’emploi de la VIP comme prochain saut conserve la même destination de routage si le pair actif change.
+\note{Lecture du schéma}{Le tracé décrit les décisions de routage. L’ouverture d’une session dépend encore des ACL, des règles de FW2 et de la disponibilité de l’application.}
+\source{O3, p. 16–20. O4, p. 43 et 50–52. Les deux autres routes départementales relèvent de Personne 2.}
+\page{03  /  Services}{03.3\quad PHASE 3}{Délimiter la preuve de connectivité}
+\lead{Pour contrôler le segment applicatif, j’ai d’abord utilisé une destination locale à ce segment. Ce choix permet d’examiner le raccordement de WebAPP sans dépendre du routage des départements ni du périmètre.}
+\pic{.88}{app}
+\leg{Depuis WebAPP, les quatre requêtes ICMP vers 10.10.10.1 reçoivent une réponse.}{O3, p. 30.}
+\subt{Ce que les essais permettent de conclure}
+\tbl{P{43mm}YY}{\hd{Essai}&\hd{Élément vérifié}&\hd{Limite}\\\midrule
+WebAPP vers sa passerelle&L’hôte atteint l’interface APP10 de FW2.&Le serveur HTTP peut être arrêté alors que le ping réussit.\\\midrule
+FW2 vers la VIP du transit&L’adresse virtuelle du cœur est joignable depuis le transit.&Le test ne parcourt aucun réseau départemental.\\\midrule
+PC1 vers FW2 avec règle de diagnostic&Le chemin RH–transit peut être testé de façon ciblée.&La permission de diagnostic ne décrit pas la politique finale.}
+\subt{Une particularité de la virtualisation}
+La suspension du lien dans GNS3, l’arrêt du port Cisco et la désactivation de la carte dans pfSense n’ont pas produit la même perception de la panne. Le port virtuel de FW2 peut rester vu comme actif alors que les paquets ne passent plus.
+
+J’ai donc retenu trois observations pour l’essai de secours de phase 4. Il faut identifier la carte sélectionnée par FW2, localiser sa MAC sur les cœurs, puis vérifier un échange depuis le client. Cette dernière étape permet de détecter une liaison de secours sélectionnée mais inutilisable.
+\source{O3, p. 16, 19–27 et 29–30. La capture Wireshark du trunk complète le contrôle de marquage dans O3, p. 30.}

@@ -1,0 +1,12 @@
+\page{02  /  Cœur de réseau}{02.2 bis\quad CONTRÔLE COMPLÉMENTAIRE}{Trafic observé pendant les coupures}
+\lead{Le maintien de l’indicateur SU sur Po1 renseigne sur l’agrégat. Pour savoir si des trames le traversent encore, j’ai examiné les requêtes ARP émises depuis le VLAN 20 pendant les deux essais.}
+\subt{Changer la cible pour distinguer les séries}
+Les requêtes partent de PC1 en 10.10.20.250. Les dernières valeurs des adresses recherchées distinguent les séries de trames. Une diffusion ARP récente permet d’observer directement le transport de niveau 2 sur le lien encore disponible.
+\pic{.89}{arp1}
+\leg{Première série de requêtes pour 10.10.20.249. Les colonnes conservées identifient le protocole et la question émise.}{O1, p. 21.}
+\pic{.89}{arp2}
+\leg{Les recherches de .248 puis .247 distinguent les séries suivantes.}{O1, p. 22.}
+\subt{Lecture croisée des deux essais}
+Lors de la première coupure, Gi1/2 reste groupé. Le carnet précise qu’après le rétablissement de Gi0/0, les deux membres ont été vérifiés avant la coupure de Gi1/2. Les nouvelles requêtes ont alors été observées sur le lien restant.
+\note{Conclusion limitée au VLAN 20}{La présence des requêtes confirme le passage de diffusions sur le chemin observé. Une réponse de la cible ARP ou une connexion applicative réussie n’est pas nécessaire à ce contrôle et ne peut pas être déduite de ces trames.}
+\source{O1, p. 17–22. Le lien concerné est identifié à partir de la séquence du carnet, les extraits Wireshark montrant le contenu des trames.}

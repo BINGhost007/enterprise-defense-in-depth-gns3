@@ -1,0 +1,42 @@
+\usepackage[margin=22mm,top=25mm,bottom=23mm,headheight=16pt,headsep=8mm,footskip=12mm]{geometry}
+\usepackage{fontspec,graphicx,tabularx,booktabs,fancyhdr,tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{hyperref}
+\setmainfont{Lato}
+\newfontfamily\heavy{Lato}[WordSpace=1.04]
+\definecolor{ink}{HTML}{132F46}
+\definecolor{sea}{HTML}{006E6B}
+\definecolor{mint}{HTML}{DFF3EF}
+\definecolor{pale}{HTML}{F0F5F8}
+\definecolor{slate}{HTML}{445E70}
+\definecolor{line}{HTML}{B8CFD6}
+\definecolor{gold}{HTML}{B4562F}
+\hypersetup{colorlinks=true,linkcolor=sea,urlcolor=sea,pdftitle={M352 et M354 PROJECT — Infrastructure d’entreprise sous GNS3},pdfsubject={Rapport individuel, phases 0 à 5},pdflang=fr-FR}
+\graphicspath{{figures/}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\linespread{1.13}\raggedright\raggedbottom
+\hyphenpenalty=10000 \emergencystretch=2em
+\newcommand{\rubrique}{}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\bfseries\color{ink}M352 \& M354\quad\textcolor{sea}{/}\quad PROJECT}
+\fancyhead[R]{\small\color{slate}\rubrique}
+\fancyfoot[L]{\footnotesize\color{slate}ENSA Tétouan\quad · \quad GCSE3\quad · \quad 2026–2027}
+\fancyfoot[R]{\small\color{sea}\bfseries\thepage}
+\renewcommand{\headrule}{\color{line}\hrule height .5pt}
+\newcommand{\page}[3]{\clearpage\phantomsection\renewcommand{\rubrique}{#1}\color{ink}\pdfbookmark[1]{#3}{b\thepage}
+{\small\bfseries\color{sea}#2\par}\vspace{1mm}{\fontsize{24}{27}\selectfont\bfseries #3\par}\vspace{2mm}}
+\newcommand{\subt}[1]{\par\vspace{2.5mm}{\fontsize{14}{17}\selectfont\bfseries\color{sea}#1\par}\nopagebreak}
+\newcommand{\lead}[1]{{\fontsize{12.6}{17}\selectfont\color{slate}#1\par}\vspace{1.5mm}}
+\newcommand{\note}[2]{\par\vspace{2mm}\begingroup\setlength{\fboxsep}{10pt}\colorbox{mint}{\parbox{\dimexpr\linewidth-20pt}{\raggedright\color{ink}\textbf{\textcolor{sea}{#1}}\quad #2}}\endgroup\par}
+\newcommand{\source}[1]{\par\vfill{\footnotesize\color{slate}\rule{\linewidth}{.45pt}\\[2pt]#1\par}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\tbl}[2]{\par\vspace{1.2mm}\begingroup\small\renewcommand{\arraystretch}{1.34}\setlength\tabcolsep{5pt}\begin{tabularx}{\linewidth}{@{}#1@{}}\toprule #2\\\bottomrule\end{tabularx}\endgroup\par\vspace{1.2mm}}
+\newcommand{\hd}[1]{\textbf{\textcolor{sea}{#1}}}
+\newcounter{preuve}
+\newcommand{\leg}[2]{\par\refstepcounter{preuve}{\small\color{slate}\textbf{\color{sea}Fig. \thepreuve}\enspace #1\hspace{.5em}{\footnotesize #2}\par}\vspace{1mm}}
+\newcommand{\pic}[2]{\par\smallskip{\centering\includegraphics[width=#1\linewidth]{figures/#2.png}\par}}
+\newcommand{\pair}[2]{\par\smallskip\noindent\begin{minipage}[c]{.487\linewidth}\includegraphics[width=\linewidth]{figures/#1.png}\end{minipage}\hfill\begin{minipage}[c]{.487\linewidth}\includegraphics[width=\linewidth]{figures/#2.png}\end{minipage}\par}
+\newcommand{\duo}[2]{\par\begin{minipage}[t]{.48\linewidth}\vspace{0pt}\raggedright #1\end{minipage}\hfill\begin{minipage}[t]{.48\linewidth}\vspace{0pt}\raggedright #2\end{minipage}\par}
+\tikzset{box/.style={draw=line,fill=pale,rounded corners=3pt,align=center,minimum height=12mm,inner sep=4pt,font=\small},active/.style={box,fill=mint,draw=sea},core/.style={box,fill=ink,text=white,draw=ink},wire/.style={line width=1pt,draw=slate},go/.style={wire,draw=sea,-{Stealth[length=2.4mm]}},back/.style={wire,draw=gold,dashed,-{Stealth[length=2.4mm]}},lab/.style={font=\footnotesize,align=center,fill=white,text=slate,inner sep=2pt}}
+\newcommand{\schema}[1]{\par\smallskip{\centering\input{schemas/#1}\par}\smallskip}

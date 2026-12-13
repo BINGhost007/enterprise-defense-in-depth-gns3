@@ -1,0 +1,44 @@
+\page{06  /  Audit technique}{06.1\quad M354}{Revue des contrôles et des risques}\label{audit}
+\lead{La revue examine trois questions. Un utilisateur peut-il atteindre une ressource interdite ? Le service reste-t-il accessible après une coupure ? Les journaux permettent-ils d’expliquer le résultat ?}
+\subt{Périmètre des travaux}
+J’ai rapproché les relevés de configuration, les sorties clientes et les décisions enregistrées sur les équipements. Les scénarios portent sur des comptes de test et des destinations connues. En tant que participant à la mise en œuvre, j’effectue une revue interne des contrôles. Aucune assurance indépendante sur l’ensemble de l’entreprise ne peut être déduite de cette démarche.
+\tbl{P{31mm}YY}{\hd{Risque}&\hd{Contrôle examiné}&\hd{Risque résiduel}\\\midrule
+Accès transversal&Refus privés sur les cœurs et tests de droits croisés sur CLIENT1.&Les autres postes et les partages distants ne sont pas couverts par cet échantillon.\\\midrule
+Contournement du frontal&Les règles de phase 4 prévoient des accès au WAF et à WebAPP.&Si le passage par le frontal est obligatoire, l’accès direct peut rendre le contrôle incomplet.\\\midrule
+Perte d’accès&Essai du second membre de Po1 et activation d’em1 sur FW2.&Défaillance complète d’un cœur ou du serveur physique non simulée ici.\\\midrule
+Perte de l’identité&Deux contrôleurs, réplication examinée et exports de DC1.&Une suppression peut se répliquer. La restauration doit être éprouvée séparément.}
+\subt{Critère de priorité}
+Une action est prioritaire lorsqu’une opération métier critique ou une reprise dépend d’elle et qu’aucun résultat probant n’existe. Les contrôles déjà concluants sur un trajet limité font ensuite l’objet d’essais complémentaires. Ce classement repose sur les conséquences et la couverture des essais, sans attribuer de probabilité chiffrée.
+\source{PayAtlas Noir, p. 7–8 et 59–67. Pièces de contrôle dans O4, p. 16–17 et 25–42, et O5, p. 44–51.}
+\page{06  /  Audit technique}{06.2\quad TRAÇABILITÉ}{Du journal local à la supervision}
+\lead{Le journal Cisco identifie un paquet rejeté. Le journal de sécurité Windows identifie une session. Pour établir qu’une alerte est exploitable par le SOC, il manque encore une preuve de collecte et de traitement centralisé.}
+\subt{Ce que montre l’échantillon Windows}
+La requête exécutée sur CLIENT1 sélectionne les événements 4624 et 4625 du journal Security. Elle examine au plus 300 événements, filtre quatre comptes de test sur le champ TargetUserName puis conserve les quinze premières lignes correspondantes.
+\tbl{P{42mm}P{29mm}Y}{\hd{Compte de test}&\hd{Succès visibles}&\hd{Interprétation}\\\midrule
+Finance&4&Présent dans la sélection.\\
+RH&9&Présent dans la sélection.\\
+Développement&2&Présent dans la sélection.\\
+IT&0&Aucune ligne retenue dans cet extrait.}
+Les quinze lignes portent l’identifiant 4624. Une session peut générer plusieurs événements. Ce relevé ne représente donc pas quinze utilisateurs distincts. L’absence de 4625 dans cet extrait ne constitue pas un taux d’échec nul pour la journée. Les refus NTFS peuvent survenir après une authentification réussie.
+\subt{Preuve attendue pour la supervision}
+\tbl{P{34mm}Y}{\hd{Point de contrôle}&\hd{Élément à rapprocher lors d’un futur essai}\\\midrule
+Source&Origine de l’événement témoin, heure, règle et résultat local.\\
+Collecteur&Réception du même événement avec le nom de l’équipement et l’horodatage conservés.\\
+Console SOC&Alerte associée à l’événement et décision de qualification documentée.}
+Le poste SOC est joignable pour les essais décrits. La réception de l’événement par le collecteur et sa qualification ne sont pas établies. La mise en service de la supervision reste ouverte.
+\source{O4, p. 25–27. O5, p. 50. Extrait intégral de la sélection en annexe B. Le périmètre du SOC figure dans le sujet, p. 2.}
+\page{06  /  Audit technique}{06.3\quad SUIVI DES ÉCARTS}{Priorités de vérification et de reprise}
+\lead{Chaque écart est associé à un résultat attendu. Une modification de configuration ne clôt pas un écart qui porte sur le fonctionnement d’un service.}
+\subt{Priorité haute · chaîne applicative et reprise}
+\tbl{P{36mm}YY}{\hd{Objet}&\hd{Décision ou essai}&\hd{Critère de clôture}\\\midrule
+WAF et application&Décider si tous les utilisateurs doivent passer par le WAF, puis revoir les permissions directes.&Une requête relayée apparaît dans les deux journaux. Si le WAF est obligatoire, la voie directe est refusée.\\\midrule
+Base de données&Contrôler une lecture témoin depuis le service applicatif et un refus depuis un poste ordinaire.&Résultat métier observable et trace du contrôle négatif.\\\midrule
+Restauration DC1&Conserver une copie indépendante adaptée à la reprise et restaurer dans un réseau isolé.&Nouvelle authentification, résolution DNS et politiques vérifiées. Durée et point de reprise consignés.}
+\subt{Priorité suivante · extension des contrôles}
+\tbl{P{36mm}Y}{\hd{Objet}&\hd{Preuve attendue}\\\midrule
+Perte de CORE-A&Chronologie horodatée de l’élection HSRP et des pertes sur une session maintenue pendant l’essai.\\
+Supervision&Suivi d’un événement témoin de sa source jusqu’à l’alerte et à la décision de l’analyste.\\
+Administration&Correspondance des deux extrémités du VLAN 60 et essais comparatifs depuis une origine autorisée et une origine ordinaire.\\
+Règles provisoires&Inventaire final des exceptions de diagnostic, justification des règles conservées et nouveau test des services utiles.}
+L’archive de DC1 est attestée sur le serveur. L’existence d’une copie indépendante n’est pas établie. Les objectifs de durée et de perte de données acceptables doivent être définis avant de juger un exercice de reprise.
+\source{O0, p. 62. O4, p. 16–17 et 38–42. O5, p. 48. Rapport de Personne 2, p. 39. PayAtlas Noir, p. 64–67.}

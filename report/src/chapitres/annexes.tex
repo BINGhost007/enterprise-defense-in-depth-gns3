@@ -1,0 +1,27 @@
+\page{Annexe A}{ANNEXE A\quad POLITIQUE DE FLUX}{Matrice de contrôle RH et Finance}\label{ann}
+\lead{Cette sélection regroupe les flux nécessaires aux parcours étudiés. La dernière colonne distingue une permission configurée d’un échange observé.}
+\tbl{P{31mm}P{32mm}P{33mm}Y}{\hd{Origine}&\hd{Destination}&\hd{Flux}&\hd{Contrôle et preuve}\\\midrule
+PC1 et PC2&Passerelle .1&ICMP&Réponses, O2 p. 3.\\
+RH et Finance&Internet&TCP 443&Connexion établie, O4 p. 23–24.\\
+PC1 et PC2&DNS public&DNS direct&Résolution en phase 4, refus testé en phase 5, O5 p. 46–47.\\
+RH et Finance&DC1 et DC2&DNS, Kerberos, LDAP et RPC&Exceptions d’ACL, O5 p. 21–29. Validation individuelle de chaque port non établie.\\
+Relais 20 et 30&DC1&DHCP, UDP 67&Baux observés, O5 p. 31.\\
+DC1&FW1&NTP, UDP 123&Source confirmée, O5 p. 14.\\
+SOC&PC1&ICMP&Retour autorisé, O4 p. 26–27.\\
+PC1&SOC&ICMP initié&Refus, O4 p. 26.\\
+RH et Finance&WAF et WebAPP&TCP 80 et 443&Règles visibles, O4 p. 16–17. Chaîne applicative à vérifier.}
+\subt{Exceptions liées aux services de domaine}
+\pic{.9}{fw}
+\leg{Règles de transit de FW2 pour les relais, le renouvellement et les échanges avec les contrôleurs.}{O5, p. 12.}
+Les règles temporaires de diagnostic ne sont pas des autorisations permanentes de référence. Les pièces disponibles ne permettent pas d’attester leur suppression exhaustive.
+\page{Annexe B}{ANNEXE B\quad PIÈCES COMPLÉMENTAIRES}{Contrôles Windows et exports}
+\subt{Héritage sur les fichiers de test}
+\pic{.69}{acl}
+\leg{Permissions héritées sur les fichiers RH et Finance. Le marqueur (I) indique l’héritage et (M) le droit de modification.}{O5, p. 50.}
+Les entrées des groupes métier se distinguent des entrées de contrôle total de SYSTEM et des administrateurs. La lecture des droits sur le fichier complète la comparaison des dossiers présentée au chapitre 5.
+\subt{Traces d’authentification}
+\duo{\includegraphics[width=\linewidth]{figures/events.png}}{Les événements 4624 indiquent des connexions réussies. Trois comptes de test apparaissent dans les quinze lignes. L’événement identifie une session, sans renseigner à lui seul sur les opérations effectuées dans cette session.}
+\leg{Extrait des événements de sécurité du poste Windows.}{O5, p. 50.}
+\subt{Contenu de l’archive de configuration}
+\duo{\includegraphics[width=\linewidth]{figures/export.png}}{Les exports couvrent les groupes, les appartenances, les unités d’organisation, les utilisateurs, DHCP, les GPO et la politique de mots de passe. La capture montre l’inventaire des pièces conservées.}
+\leg{Liste des fichiers préparés sur DC1 avant archivage.}{O5, p. 48.}

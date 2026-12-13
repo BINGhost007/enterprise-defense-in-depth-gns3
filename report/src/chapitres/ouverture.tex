@@ -1,0 +1,49 @@
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+\fill[ink] (current page.south west) rectangle (current page.north east);
+\begin{scope}[shift={($(current page.south west)+(0,4.6)$)}]
+\foreach \x/\y in {0/2,1/1,2/0,3/1,4/2,5/1,6/0,7/1,8/2,9/1,10/0,11/1,12/2}{
+\draw[sea!77!white,opacity=.6] (1.9*\x-1,1.45*\y)--++(1.9,1.45)--++(1.9,-1.45)--++(-1.9,-1.45)--cycle;
+\fill[mint] (1.9*\x-1,1.45*\y) circle (2pt);}
+\draw[mint,line width=1.5pt] (-1,2.9)--(2.8,0)--(6.6,2.9)--(10.4,0)--(14.2,2.9)--(18,0)--(21.8,2.9);
+\foreach \x/\y in {2.8/0,6.6/2.9,10.4/0,14.2/2.9,18/0}{\fill[mint] (\x,\y) circle(4pt);}
+\end{scope}\end{tikzpicture}
+\color{white}\textbf{Université Abdelmalek Essaâdi}\hfill GCSE3\quad / \quad 2026–2027\\
+École Nationale des Sciences Appliquées de Tétouan
+\vspace{32mm}
+
+{\color{mint}\bfseries RAPPORT INDIVIDUEL\quad / \quad PHASES 0 À 5\par}
+\vspace{3mm}
+{\fontsize{36}{42}\selectfont\bfseries M352 \& M354 PROJECT\par}
+\vspace{5mm}
+{\fontsize{23}{30}\selectfont Conception et sécurisation d’une\\infrastructure d’entreprise sous GNS3\par}
+\vspace{4mm}{\large\color{mint}PayAtlas \quad / \quad Réseau, identités et audit des accès\par}\vspace{10mm}
+{\large M352\quad Sécurité d’une infrastructure digitale\\[4pt]M354\quad Audit des systèmes d’information et management\par}
+\vfill
+\duo{\textcolor{mint}{Auteur}\\[3pt]\large\textbf{\auteur}}{\raggedleft\textcolor{mint}{Enseignant}\\[3pt]\large\textbf{Pr A. Harchaoui}\par}
+\clearpage\color{ink}
+\page{Sommaire}{M352 \& M354\quad / \quad RAPPORT INDIVIDUEL}{Sommaire}
+\newcommand{\entree}[4]{\par\vspace{4mm}\hyperref[#1]{\makebox[11mm][l]{\bfseries #2}\textbf{\large #3}\hfill\pageref*{#1}}\par{\small\color{slate}\hspace{11mm}#4\par}\vspace{1mm}{\color{line}\hrule}}
+\entree{intro}{—}{Introduction générale}{PayAtlas, besoins métiers et méthode de validation}
+\entree{arch}{01}{Architecture et environnement partagé}{Phase 0 · Responsabilités, plateforme, topologie et adressage}
+\entree{core}{02}{Commutation et passerelles redondantes}{Phases 1 et 2 · Trunks, LACP, routage et HSRP}
+\entree{srv}{03}{Raccordement des services à FW2}{Phase 3 · Interfaces, routes de retour et accès à la passerelle}
+\entree{per}{04}{Filtrage et continuité de service}{Phase 4 · Périmètre, ACL, essais de flux et bascule}
+\entree{ad}{05}{Identité et contrôle des accès}{Phase 5 · Domaine, NTP, DHCP, DNS, stratégies et droits NTFS}
+\entree{audit}{06}{Audit technique et bilan des validations}{Risques, traçabilité, reprise et résultats}
+\entree{conc}{—}{Conclusion générale}{Enseignements et priorités de vérification}
+\entree{bib}{—}{Références}{Documentation du projet et sources techniques}
+\entree{ann}{A–B}{Annexes}{Matrice de flux et pièces de contrôle complémentaires}
+\page{Introduction}{CADRE DE L’ÉTUDE}{Introduction générale}\label{intro}
+\lead{Chez PayAtlas, un poste des ressources humaines doit pouvoir obtenir une adresse, trouver les contrôleurs de domaine et accéder à ses ressources. Les mêmes mécanismes qui rendent ces services disponibles peuvent aussi ouvrir un chemin vers la Finance ou les réseaux d’administration.}
+Le projet M352 \& M354 reproduit cette situation dans un réseau d’entreprise sous GNS3. Les départements partagent deux commutateurs de cœur. Les applications, les services d’identité et le poste de supervision se trouvent derrière un pare-feu interne. Un second pare-feu assure la sortie vers Internet et dessert la zone démilitarisée.
+\subt{Question de départ}
+Comment maintenir les services indispensables aux RH et à la Finance, y compris lors de la perte d’une liaison vers le pare-feu interne, tout en limitant les échanges directs entre zones ?
+\subt{Deux parcours pour vérifier les choix techniques}
+Le premier parcours part de PC1, dans le VLAN des RH. Je suis le paquet jusqu’au périmètre et vérifie le chemin inverse. La comparaison avec PC2, en Finance, permet de contrôler que les règles homologues produisent les mêmes effets sur deux sous-réseaux distincts.
+
+Le second parcours concerne l’identité. Après l’attribution d’une adresse, le client doit utiliser les DNS internes. Sur le poste Windows du domaine, deux comptes de test permettent ensuite de distinguer ce qui dépend du réseau, de la stratégie utilisateur et des permissions sur les fichiers.
+\subt{Portée des observations}
+Pour chaque contrôle, je rapproche la configuration d’un résultat observable. Une route indique le prochain saut choisi. Un compteur de refus rattache une tentative à une règle. Une connexion TCP réussie renseigne sur le transport, alors que la validation d’une application exige une requête et une réponse métier.
+\note{Périmètre individuel}{Les phases 0 à 5 couvrent la construction et la sécurisation du laboratoire. Les éléments d’audit présentés sont des contrôles techniques ciblés. Le déploiement complet d’un SOC et la conduite d’une mission d’audit dépassent ce périmètre.}
+\source{Sujet M352 \& M354, p. 2–3. Les références O0 à O5 désignent les pièces du laboratoire répertoriées p. \pageref{bib}.}

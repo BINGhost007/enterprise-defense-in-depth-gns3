@@ -1,18 +1,16 @@
 # Roadmap
 
-## Current implementation checkpoint
+Evidence checkpoint: 13 December 2026. Phases 0–5 are documented; this is not a claim that every acceptance test has passed.
 
-- Phase 1–4 documentation baseline captured; validate outstanding test evidence and current routing/failover state.
-- Phase 5 work includes DHCP scope/lease and ACL testing, HR/Finance group membership, user GPO configuration and Pilot workstation baseline configuration; finish identity and domain security acceptance.
-- Reconcile current physical NIC mapping, especially FW1 WAN, and confirm live domain naming.
+| Next verification | Closure criterion |
+|---|---|
+| Core and firewall resilience | Timed full-core loss and automatic carrier-loss behavior; distinguish HSRP, LACP and LAGG |
+| Application and WAF | Correlated proxy/backend transaction; decide and test whether direct access must be denied |
+| Database | Successful application transaction and denied ordinary-client access |
+| Department and endpoint coverage | Extend test coverage beyond sampled HR/Finance identities and flows; verify effective workstation settings |
+| Administration VLAN 60 | Demonstrate authorized and denied administrative paths |
+| SOC and deception | Trace an authorized lab event from source through collector to triage; document deception isolation |
+| Recovery | Independent system-state backup and isolated restore, with recovery objectives measured |
+| Policy cleanup | Review temporary exceptions, repeat allowed/denied flows and retain evidence |
 
-## Next repository updates
-
-- Extend the reviewed screenshot collection at subsequent checkpoints; add evidence links and update status only after review.
-- Add reviewed Cisco and firewall configuration references when exports are available; no raw backups or secrets.
-- Complete Phase 5: replication, DHCP readiness, domain join and secure channel, client gpresult and functional GPO tests, effective firewall/Defender checks, NTFS tests and recovery documentation.
-- Document the group's later application, WAF, database, deception, IDS and SOC implementation as results become available.
-- Add authorized auditing and monitoring results with an isolated-lab scope.
-- Confirm team attribution and permission to publish; perform a final review of content and Git history.
-
-Keep the repository private until the team approves public release. Each new checkpoint can be a separate commit; this initial version does not need a final report.
+Update [validation](../validation/README.md) only when evidence is available. Keep raw configurations, sensitive exports and original source notes outside the repository. Obtain agreement from teammates before public release.

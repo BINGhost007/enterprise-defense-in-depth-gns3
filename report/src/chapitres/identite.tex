@@ -1,0 +1,85 @@
+\page{05  /  Identité}{05.1\quad PHASE 5}{Domaine, résolution et synchronisation}\label{ad}
+\lead{J’ai créé la forêt payatlas.test sur DC1 et installé les services AD DS et DNS. Personne 2 a ajouté DC2. Les deux contrôleurs appartiennent au réseau Identity 70 et partagent le nom court de domaine PAYATLAS.}
+\subt{Découverte des services et réplication}
+Les enregistrements SRV permettent aux membres du domaine de localiser les services Active Directory [T4]. Sur DC1, j’ai vérifié leur présence ainsi que les partages SYSVOL et NETLOGON. Le bilan de réplication complète ce contrôle en examinant les échanges entre les deux contrôleurs.
+\duo{\includegraphics[width=\linewidth]{figures/repl.png}}{\textbf{État au moment du relevé}\par\smallskip Le résumé indique zéro échec sur cinq opérations pour chacune des lignes source et destination. Ce résultat concerne la réplication de l’annuaire. Il ne mesure pas la disponibilité des deux DNS pendant une coupure.}
+\leg{Résumé de réplication relevé sur DC1.}{O5, p. 51.}
+\subt{Architecture horaire}
+Le service NTP de FW1 a été préparé par Personne 2. J’ai configuré la référence horaire de DC1 vers 10.10.0.1. Sur FW2, une règle de l’interface Identity autorise le trafic UDP de DC1 vers le port 123 de FW1.
+\duo{\includegraphics[width=\linewidth]{figures/ntp.png}}{\textbf{Source effectivement utilisée}\par\smallskip Le service de temps Windows indique 10.10.0.1 comme source, une strate de 3 et une synchronisation réussie. DC2 et les postes suivent la hiérarchie du domaine [T5]. La page suivante distingue les deux relevés.}
+\leg{Source horaire et état de synchronisation de DC1.}{O5, p. 14.}
+Cette référence commune facilite le rapprochement des événements Windows avec les autres traces horodatées. La source amont utilisée par FW1 reste en dehors de la vérification présentée.
+\source{O5, p. 3–10, 14–15 et 51. Guide de phase 5, étape G2.}
+\input{chapitres/domaine}
+\page{05  /  Identité}{05.2\quad PHASE 5}{Organisation des comptes et des stratégies}
+\lead{J’ai séparé les objets utilisateurs des objets ordinateurs dans l’unité d’organisation LAB. Cette structure permet de cibler les restrictions propres aux départements indépendamment du socle appliqué au poste.}
+\duo{\centering\includegraphics[width=.83\linewidth]{figures/ou.png}}{\textbf{Utilisateurs}\par Les branches HR et Finance reçoivent les stratégies des comptes de test correspondants.\par\medskip\textbf{Groupes}\par Les groupes de sécurité portent les droits sur les dossiers métiers.\par\medskip\textbf{Postes}\par La branche Workstations permet d’appliquer une configuration commune aux ordinateurs concernés.}
+\leg{Arborescence du domaine sur DC1. Le périmètre Pilot relève de Personne 2.}{O5, p. 12.}
+\subt{Paramètres effectifs du domaine}
+\pic{.72}{pass}
+\leg{Politique de comptes renvoyée par Active Directory.}{O5, p. 13.}
+Les comptes sont soumis à une longueur minimale de 14 caractères et à la complexité. L’historique conserve 24 mots de passe. Les durées minimale et maximale sont respectivement d’un jour et de 42 jours. Le seuil de verrouillage est fixé à dix tentatives, avec une fenêtre et une durée de verrouillage de quinze minutes.
+
+Ces valeurs décrivent la politique observée dans le laboratoire. Le contrôle de configuration ne comprend pas d’essai de verrouillage d’un compte réel.
+\source{O5, p. 12–13 et 33–39. Le nom du domaine observé remplace celui de l’exemple initial du guide.}
+\page{05  /  Identité}{05.3\quad PHASE 5}{Distribution des adresses par DC1}
+\lead{Les clients RH et Finance sont séparés du serveur DHCP par le cœur et FW2. J’ai configuré les deux relais et autorisé leurs échanges avec DC1.}
+\tbl{P{32mm}YY}{\hd{Paramètre}&\hd{RH · VLAN 20}&\hd{Finance · VLAN 30}\\\midrule
+Plage distribuable&10.10.20.100 à .199&10.10.30.100 à .199\\
+Passerelle&10.10.20.1&10.10.30.1\\
+Serveur DHCP&10.10.70.10&10.10.70.10\\
+DNS internes&10.10.70.10 et .11&10.10.70.10 et .11\\
+Suffixe DNS&payatlas.test&payatlas.test}
+\subt{Du relais au client}
+Le relais transmet la demande au serveur en identifiant le sous-réseau d’origine [T6]. Le serveur peut ainsi choisir l’étendue correspondante. Les règles tiennent compte de l’échange entre relais et serveur sur UDP 67 ainsi que du renouvellement initié par un client déjà adressé.
+\pair{relay}{pc}
+\leg{À gauche, relais de la SVI 20 sur CORE-A. À droite, paramètres reçus par PC1.}{O5, p. 30–31.}
+\subt{Contrôle des baux côté serveur}
+\pic{.72}{lease}
+\leg{Les deux baux actifs associent PC1 à 10.10.20.100 et PC2 à 10.10.30.100.}{O5, p. 31.}
+Le bail de PC1 dure huit heures. Deux DNS ne garantissent pas la reprise DHCP.
+\source{O5, p. 16–21 et 30–32. Les états actifs et les baux priment sur les vues prises pendant la préparation des étendues.}
+\page{05  /  Identité}{05.4\quad PHASE 5}{Imposer les résolveurs du domaine}\label{dns}
+\lead{En phase 4, les requêtes vers un DNS public servaient à vérifier la sortie Internet. Avec le domaine en service, les clients doivent interroger les résolveurs internes pour accéder à la fois aux noms privés et aux noms publics.}
+\begin{center}
+\begin{tikzpicture}
+\node[box,minimum width=26mm](a) at (0,0){\textbf{PC1 / PC2}\\RH et Finance};
+\node[active,minimum width=35mm](b) at (5.2,0){\textbf{DC1 / DC2}\\DNS internes};
+\node[core,minimum width=32mm](c) at (10.7,0){\textbf{FW1}\\10.10.0.1};
+\draw[go](a)--node[lab]{DNS}(b);\draw[go](b)--node[lab]{Transfert\\externe}(c);
+\end{tikzpicture}
+\end{center}
+\leg{Chaîne logique de résolution. DC1 utilise le résolveur de FW1 pour les requêtes externes.}{O5, p. 10–15.}
+\subt{Essai avec des DNS publics imposés}
+J’ai remplacé temporairement les serveurs DNS de PC1 par 1.1.1.1 et 8.8.8.8. La résolution de www.iana.org échoue. Une tentative distincte vers le port 53 de 1.1.1.1 reçoit un refus administratif.
+\pic{1}{dns}
+\leg{Échec de résolution et refus du trafic direct vers le port 53.}{O5, p. 46.}
+\subt{Retour aux paramètres internes}
+\pic{.88}{ok}
+\leg{Après restauration des DNS du domaine, PC1 résout le nom et reçoit les réponses ICMP.}{O5, p. 46.}
+PC2 présente le même résultat. L’accès aux noms publics reste donc possible par l’intermédiaire du service interne. La vérification couvre les adresses et protocoles testés. Elle ne permet pas de conclure au blocage des résolveurs chiffrés sur HTTPS.
+\source{Référence avant restriction dans O4, p. 23–24. État après restriction dans O5, p. 45–47.}
+\page{05  /  Identité}{05.5\quad PHASE 5}{Stratégies appliquées au poste Windows}
+\lead{PC1 et PC2 sont des clients VPCS. Pour tester les stratégies de groupe, j’ai utilisé le poste Windows désigné CLIENT1 dans la maquette, après sa jonction au domaine par Personne 2.}
+\subt{Stratégies utilisateur}
+J’ai lié une stratégie à chaque unité d’organisation RH et Finance. Pour vérifier leur effet, j’ai rapproché le résultat de stratégie de la session concernée et l’ouverture d’une fonction interdite.
+\pic{.81}{gpo}
+\leg{La session RH reçoit la stratégie P5-HR-User depuis DC1.}{O5, p. 41.}
+\pic{1}{block}
+\leg{Dans la session Finance, l’ouverture du panneau de configuration est refusée.}{O5, p. 42.}
+Le même refus est documenté dans la session RH. Les relevés de paramètres utilisateur indiquent aussi l’activation de l’écran de veille avec protection à la reprise et une temporisation de 600 secondes.
+\subt{Socle de sécurité de l’ordinateur}
+\tbl{P{48mm}YYY}{\hd{Profil Windows}&\hd{État}&\hd{Entrée}&\hd{Sortie}\\\midrule
+Domaine, privé et public&Actif&Blocage&Autorisation}
+Le relevé des trois profils confirme les actions par défaut ci-dessus. Une règle plus spécifique peut modifier le traitement d’un flux. La stratégie Defender est documentée séparément du contrôle du pare-feu.
+\source{O5, p. 33–43. La stratégie d’audit de Personne 2 fournit une partie des événements utilisés pour les vérifications.}
+\page{05  /  Identité}{05.6\quad PHASE 5}{Droits effectifs sur les dossiers métiers}
+\lead{J’ai comparé les droits de deux comptes sur le même dossier RH de CLIENT1. En conservant la ressource et le poste, le résultat dépend de l’identité et des groupes auxquels elle appartient.}
+\duo{\hd{Compte RH}\\[3pt]\includegraphics[width=\linewidth]{figures/hr.png}}{\hd{Compte Finance}\\[3pt]\includegraphics[width=\linewidth]{figures/fin.png}}
+\leg{Accès effectif au dossier RH. Les autorisations de lecture et d’écriture du compte RH disparaissent pour le compte Finance.}{O5, p. 49.}
+\subt{Droits accordés et droits conservés par l’administration}
+Le compte RH peut lire les données et créer des fichiers dans son dossier. La vue des droits effectifs ne lui accorde ni contrôle total, ni modification des permissions, ni prise de possession. Le compte Finance ne dispose pas des droits d’accès au dossier RH. Sur son propre dossier, il retrouve les droits métier attendus.
+
+La vérification des fichiers enfants complète l’examen des dossiers. Les groupes GG\_HR et GG\_Finance apparaissent sur leurs fichiers respectifs avec des droits hérités. Le détail est reproduit en annexe B.
+\note{Portée de la preuve}{Les permissions examinées sont des droits NTFS locaux sur CLIENT1. Une validation de partage SMB nécessiterait de vérifier aussi les autorisations de partage et l’accès depuis un autre poste.}
+\source{O5, p. 43–45 et 48–50. Les événements de connexion Windows ne prouvent pas à eux seuls la lecture d’un fichier.}

@@ -1,0 +1,47 @@
+\usepackage[margin=21mm,top=24mm,bottom=22mm,headheight=16pt,headsep=8mm,footskip=12mm]{geometry}
+\usepackage{fontspec,graphicx,tabularx,booktabs,fancyhdr,tikz,listings,array,xcolor}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{hyperref}
+\setmainfont{Lato}
+\newfontfamily\heavy{Lato}[WordSpace=1.04]
+\definecolor{ink}{HTML}{132F46}
+\definecolor{sea}{HTML}{006E6B}
+\definecolor{mint}{HTML}{DFF3EF}
+\definecolor{pale}{HTML}{F0F5F8}
+\definecolor{slate}{HTML}{445E70}
+\definecolor{line}{HTML}{B8CFD6}
+\definecolor{gold}{HTML}{B4562F}
+\definecolor{codebg}{HTML}{F4F7F9}
+\hypersetup{colorlinks=true,linkcolor=sea,urlcolor=sea,pdftitle={M352 and M354 — PayAtlas Enterprise Network Security Lab},pdfsubject={Individual reproduction report, Person 1, phases 0–5},pdflang=en-GB}
+\input{../editions}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3.5pt}
+\linespread{1.06}
+\raggedright
+\raggedbottom
+\hyphenpenalty=9000
+\emergencystretch=2em
+\newcommand{\rubrique}{}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\bfseries\color{ink}M352 \& M354\quad\textcolor{sea}{/}\quad PROJECT}
+\fancyhead[R]{\small\color{slate}\rubrique}
+\fancyfoot[L]{\footnotesize\color{slate}PayAtlas\quad · \quad Engineering reference\quad · \quad 2026}
+\fancyfoot[R]{\small\color{sea}\bfseries\thepage}
+\renewcommand{\headrule}{\color{line}\hrule height .5pt}
+\newcommand{\page}[3]{\clearpage\phantomsection\renewcommand{\rubrique}{#1}\color{ink}\pdfbookmark[1]{#3}{b\thepage}{\small\bfseries\color{sea}#2\par}\vspace{1mm}{\fontsize{23}{26}\selectfont\bfseries #3\par}\vspace{2mm}}
+\newcommand{\subt}[1]{\par\vspace{2mm}{\fontsize{13.5}{16}\selectfont\bfseries\color{sea}#1\par}\nopagebreak}
+\newcommand{\lead}[1]{{\fontsize{12}{16}\selectfont\color{slate}#1\par}\vspace{1mm}}
+\newcommand{\note}[2]{\par\vspace{1.5mm}\begingroup\setlength{\fboxsep}{8pt}\colorbox{mint}{\parbox{\dimexpr\linewidth-16pt}{\raggedright\color{ink}\textbf{\textcolor{sea}{#1}}\quad #2}}\endgroup\par}
+\newcommand{\source}[1]{\par\vfill{\footnotesize\color{slate}\rule{\linewidth}{.45pt}\\[2pt]#1\par}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\tbl}[2]{\par\vspace{1mm}\begingroup\small\renewcommand{\arraystretch}{1.16}\setlength\tabcolsep{4pt}\begin{tabularx}{\linewidth}{@{}#1@{}}\toprule #2\\\bottomrule\end{tabularx}\endgroup\par\vspace{1mm}}
+\newcommand{\hd}[1]{\textbf{\textcolor{sea}{#1}}}
+\newcounter{preuve}
+\newcommand{\leg}[2]{\par\refstepcounter{preuve}{\small\color{slate}\textbf{\color{sea}Fig. \thepreuve}\enspace #1\hspace{.5em}{\footnotesize #2}\par}\vspace{.5mm}}
+\newcommand{\pic}[2]{\par\smallskip{\centering\includegraphics[width=#1\linewidth,keepaspectratio]{\evidencepath/#2.png}\par}}
+\newcommand{\pair}[2]{\par\smallskip\noindent\begin{minipage}[c]{.487\linewidth}\includegraphics[width=\linewidth,keepaspectratio]{\evidencepath/#1.png}\end{minipage}\hfill\begin{minipage}[c]{.487\linewidth}\includegraphics[width=\linewidth,keepaspectratio]{\evidencepath/#2.png}\end{minipage}\par}
+\newcommand{\duo}[2]{\par\begin{minipage}[t]{.48\linewidth}\vspace{0pt}\raggedright #1\end{minipage}\hfill\begin{minipage}[t]{.48\linewidth}\vspace{0pt}\raggedright #2\end{minipage}\par}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,frame=single,rulecolor=\color{line},backgroundcolor=\color{codebg},xleftmargin=2mm,xrightmargin=2mm,aboveskip=3pt,belowskip=3pt,framexleftmargin=1mm,framexrightmargin=1mm}
+\tikzset{box/.style={draw=line,fill=pale,rounded corners=3pt,align=center,minimum height=11mm,inner sep=4pt,font=\small},active/.style={box,fill=mint,draw=sea},core/.style={box,fill=ink,text=white,draw=ink},wire/.style={line width=1pt,draw=slate},go/.style={wire,draw=sea,-{Stealth[length=2.4mm]}},back/.style={wire,draw=gold,dashed,-{Stealth[length=2.4mm]}},lab/.style={font=\footnotesize,align=center,fill=white,text=slate,inner sep=2pt}}

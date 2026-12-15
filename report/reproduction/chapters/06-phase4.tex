@@ -1,0 +1,91 @@
+\page{05 / Perimeter policy}{PHASE 4}{Perimeter routing and source NAT}\label{p4}
+\lead{Phase 4 adds the perimeter firewall and the default route to the simulated WAN. FW1 performs source NAT; FW2 remains a routed internal firewall and preserves the original client addresses.}
+\subt{Routing in both directions}
+Person 1 configured FW1's WAN and DMZ interfaces, FW2's FW1-facing transit interface, the FW2 default route through FW1 at 10.10.0.1, and the CORE-A default route through FW2 at 10.10.0.9. FW1's routes for APP10, HR20, Finance30 and Identity70 use FW2 at 10.10.0.2. Person 2 configured the complementary FW1 transit and Deception path, remaining routes and CORE-B default route.
+\subt{NAT is separate from permission}
+FW1 uses manual outbound NAT on its WAN interface. Person 1's assigned sources are APP10, HR20, Finance30 and Identity70. Person 2 adds Dev40, IT50, DB80 and SOC90. The final policy target is eight relevant enabled rules. No outbound source NAT is configured on FW2; this preserves the department source address until FW1 can evaluate it.
+\pic{.96}{nat}
+\leg{FW1 manual outbound NAT table. The four rules for APP10, HR, Finance and Identity belong to Person 1; the remaining four belong to Person 2.}{O4, p. 49.}
+\pic{.92}{off}
+\leg{Outbound NAT is disabled on FW2. Filtering remains enabled.}{O4, p. 50.}
+\note{Path summary}{CORE-A $\rightarrow$ FW2 \texttt{.9} $\rightarrow$ FW1 \texttt{.1} $\rightarrow$ GNS3 NAT. The return route from FW1 points to FW2 \texttt{.2}; FW2 returns to departments through HSRP \texttt{.12}. NAT does not grant access: firewall and ACL policy still decides whether a packet is allowed.}
+\source{O4, pp. 7–12 and 43–52. Client tests: O4, pp. 23–24.}
+
+\page{05 / Perimeter policy}{PHASE 4}{Where each security control applies}
+\lead{The three filtering layers protect different paths. A packet may be routed locally at the core, cross FW2 to reach a service, or cross FW1 to reach the DMZ or WAN.}
+\begin{center}
+\begin{tikzpicture}[node distance=10mm and 15mm]
+\node[active,minimum width=42mm] (acl) {Cisco ingress ACL\\VLAN 20 / 30 SVI};
+\node[box,minimum width=42mm,right=of acl] (fw2) {FW2 · pfSense\\internal services};
+\node[core,minimum width=42mm,right=of fw2] (fw1) {FW1 · OPNsense\\DMZ and WAN};
+\node[box,below=of acl,minimum width=42mm] (dept) {Department networks};
+\node[box,below=of fw2,minimum width=42mm] (services) {APP10 / Identity / DB80};
+\node[box,below=of fw1,minimum width=42mm] (edge) {WAF / simulated Internet};
+\draw[go] (dept) -- (acl);\draw[go] (acl) -- node[lab,above]{transit} (fw2);\draw[go] (fw2) -- (fw1);\draw[go] (fw2) -- (services);\draw[go] (fw1) -- (edge);
+\end{tikzpicture}
+\end{center}
+\subt{Cisco ACLs · filter at the department ingress}
+Person 1 defined HR and Finance extended ACLs and applied them inbound on Vlan20 and Vlan30 on both cores. These ACLs are stateless. Specific permits (HSRP, DHCP, approved service traffic and diagnostic return traffic) must precede logged denies for private/reserved destinations and the final deny.
+\subt{FW2 · protect internal service networks}
+FW2 filters traffic entering its logical interfaces. It handles the routed paths to APP10, Identity and other services. Inter-department packets routed locally by the core do not traverse FW2, which is why the Cisco ACLs are required.
+\subt{FW1 · protect the perimeter}
+FW1 controls the DMZ and WAN paths. A rule for the WAF must target the host \texttt{10.10.100.10}, not the gateway \texttt{10.10.100.1}. Public permits must exclude the internal/reserved destinations represented by the \texttt{NON\_INTERNET\_V4} alias.
+\source{O4, pp. 12–18 and 25–27; O5, pp. 12 and 21–29.}
+
+\page{05 / Perimeter policy}{PHASE 4}{Allowed and denied flow tests}
+\lead{The client result was correlated with core counters and logs so that a missing response was not automatically interpreted as a policy denial.}
+\tbl{P{22mm}P{54mm}Y}{\hd{Origin}&\hd{Test}&\hd{Observed result}\\\midrule
+PC1 / PC2&TCP 443 to 1.1.1.1.&Connections established from both clients.\\\midrule
+PC1 / PC2&Resolve \texttt{example.com} using the public resolver before Phase 5 DNS restrictions.&Resolution succeeded during the earlier Internet-connectivity test.\\\midrule
+HR / Finance&ICMP to selected private destinations.&Administrative refusals observed at the core for the tested destinations.\\\midrule
+SOC analyst&ICMP request to PC1.&PC1 replies received from 10.10.20.250.\\\midrule
+PC1&New ICMP request to SOC 10.10.90.20.&Denied by the department ingress policy.}
+\pic{.93}{deny}
+\leg{PC1's attempt to reach 10.10.80.1 receives an administrative refusal from the core.}{O4, p. 25.}
+\pic{.98}{logs}
+\leg{Cisco log entries identify the ACL and the source/destination addresses for the rejected packets.}{O4, p. 26.}
+\subt{Why direction matters}
+The SOC-initiated ping and PC1-initiated ping are not equivalent. The ACL permits the response traffic for the approved diagnostic exchange but denies a new department-originated connection toward the SOC network. The counter evidence separates those two cases.
+\source{O4, pp. 23–27. The DNS policy changes after the domain is introduced in Phase 5.}
+
+\page{05 / Perimeter policy}{PHASE 4}{Initial failover attempt and root cause}
+\lead{The first test exposed a mismatch between the state reported by FW2 and the service seen by the client. pfSense selected the secondary LAGG member, but PC1 could no longer reach FW1 or the Internet.}
+\duo{\textbf{FW2 member state}\\[3pt]\includegraphics[width=\linewidth]{\evidencepath/lagg.png}\\[3pt]The standby-facing member em1 is shown as active.}{\textbf{PC1 client test}\\[3pt]\includegraphics[width=.9\linewidth]{\evidencepath/bad.png}\\[3pt]No response is received from the FW1 transit address.}
+\leg{em1 is selected, but the tested client path is unavailable.}{O4, p. 34.}
+\subt{Locate the break}
+The first diagnostic destination was FW1's internal transit address, 10.10.0.1. Its unreachability pointed to the internal path rather than only the upstream simulated Internet. Inspection of CORE-B showed that Gi1/1 belonged to VLAN 190 but was still administratively shut.
+\pic{.78}{shut}
+\leg{CORE-B Gi1/1 is configured for VLAN 190 but remains shut.}{O4, p. 38.}
+\subt{Corrective action}
+The port was re-enabled in coordination with Person 2. The test was then repeated using three forms of evidence: FW2's selected member, MAC learning on CORE-B and CORE-A, and successful endpoint traffic. The active-member indicator alone was not accepted as proof of a usable secondary path.
+\note{Audit observation}{The fault was not in the LAGG member selection itself. The remote switch port had not been activated, so the selected path had no usable Layer 2 connection to the core.}
+\source{O4, pp. 30–39. The final CORE-B default route is shown in O4, p. 50.}
+
+\page{05 / Perimeter policy}{PHASE 4}{Secondary path verified after correction}
+\lead{After Gi1/1 was restored, the MAC tables and endpoint tests showed that the secondary path through CORE-B was usable for the tested traffic.}
+\diagram{.94}{failover}
+\leg{The revised failover diagram separates the LAGG handover, the CORE-B port dependency and the joint test result. It does not imply a measured convergence time.}{O4, pp. 38–42; revised project diagram.}
+\subt{Observed evidence}
+\pair{mac}{macA}
+\leg{CORE-B learns the FW2 MAC on Gi1/1; CORE-A sees it behind Po1 in VLAN 190.}{O4, pp. 39–40.}
+\pic{.58}{test}
+\leg{PC1 receives ICMP replies and establishes a TCP connection to port 443 on 1.1.1.1 while the secondary path is in use.}{O4, p. 41.}
+\subt{Observed checks and bounded conclusion}
+The retest recorded five replies out of five from each core transit address, five PC1 replies out of five requests from the SOC analyst, and successful ICMP plus TCP/443 checks from PC1. After restoration, em0 became active again and the tested paths worked. This confirms the secondary path for the controlled scenario, but does not measure convergence time, transition packet loss or survival of a pre-existing TCP session (O4, pp. 39–42 and 43–52).
+
+\page{05 / Perimeter policy}{PHASE 4}{Reproduction sequence and rule-order controls}
+\lead{The following sequence captures the order needed to reproduce the Phase 4 path safely. It is a condensed guide; the original phase runbook remains the detailed operational reference.}
+\tbl{P{13mm}P{44mm}Y}{\hd{Gate}&\hd{Action}&\hd{Acceptance condition}\\\midrule
+G0&Back up FW1/FW2, core configs and GNS3 project; verify interface MAC mapping and console recovery.&Phase 3 routes, HSRP and LAGG are healthy.\\\midrule
+G1&Configure FW1–FW2 transit and explicit SOC HTTPS access.&A fresh analyst session can log in to both firewall GUIs.\\\midrule
+G2&Configure FW1 WAN and DMZ; keep unavailable hosts pending.&WAN address/default route and DMZ gateway are correct.\\\midrule
+G3&Add FW1 return routes, FW2 default via .1 and core defaults via .9.&Forward and return routes are present; FW2 source NAT is off.\\\midrule
+G4&Configure four Person 1 FW1 WAN NAT rules; coordinate the other four.&Eight authorized source networks are represented; no duplicate NAT rules.\\\midrule
+G5–G6&Apply approved firewall rule order and HR/Finance ACLs on both cores.&Required allows precede logged denies; representative allow/deny tests pass.\\\midrule
+G7&Clear relevant test states, run fresh tests and restore temporary endpoint settings.&Client, counters, route tables and exports agree; pending tests are recorded.}
+\subt{Required rule ordering}
+On FW1/FW2 transit interfaces, place narrow internal and management permits first, then logged blocks to \texttt{NON\_INTERNET\_V4}, then approved public web/DNS/ICMP permits. On Cisco, put HSRP, DHCP and required service permits before private/reserved denies, then explicit public permits and a final logged deny. Do not attach the department ACL to Po1 or transit VLAN 190.
+\note{Security hygiene}{Remove temporary diagnostic rules only after the required replacement paths and fresh GUI logins are verified. Preserve console recovery and avoid editing a shared firewall or core concurrently.}
+\source{Phase 4 Person 1 guide v1.2, G0–G7; Phase 4 master runbook v1.2.}
+
+\input{procedures/p4}

@@ -1,0 +1,146 @@
+\page{References}{DOCUMENTATION}{Project and technical sources}\label{refs}
+\subt{Academic framework and project documents}
+\textbf{A. Harchaoui.} \textit{Project Description — Module M352 \& M354}. Université Abdelmalek Essaâdi, ENSA Tétouan, GCSE3, academic year 2026–2027, pp. 1–3.
+
+\textit{GNS3 Project Implementation Guide}. Implementation baseline dated 27 October 2026. Used as the initial design reference; later NETBASE observations supersede obsolete interface and addressing details.
+
+\textit{M352-M354-PROJECT}. Person 1 individual report, French concise edition, 40 pages, 13 December 2026. Used as the narrative, evidence and visual baseline for this expanded English edition.
+
+\textit{NETBASE PayAtlas Noir}. Technical and audit report, 71 pages, December 2026. Used for risk framing, audit method, evidence quality and residual-gap analysis.
+
+\textit{PayAtlas — Enterprise Network Security Lab Build Report}. Person 2, December 2026, 124 pages. Used for complementary technical explanations and Person 2-owned configuration dependencies; not used as evidence for Person 1's individual work.
+\subt{Phase implementation records}
+\tbl{P{13mm}YP{19mm}}{\hd{Code}&\hd{Laboratory record / runbook}&\hd{Pages / version}\\\midrule
+O0&Shared platform, project topology and cabling.&1–62\\\midrule
+O1&Layer 2 · CORE-A and CORE-B.&1–22\\\midrule
+O2&Layer 3 core routing and HSRP.&1–4\\\midrule
+O3&FW2 pfSense interfaces, routes and failover.&1–30\\\midrule
+O4&Perimeter and baseline policies.&1–52\\\midrule
+O5&Identity, DHCP and domain security.&1–52\\\midrule
+P1-L2&NETBASE Layer 2 Person 1 execution guide.&v5.4.1\\\midrule
+P1-P2&NETBASE Layer 3 / HSRP two-person runbook.&v1.2\\\midrule
+P1-P3&NETBASE FW2 interfaces, routing and LAGG runbook.&v1.2\\\midrule
+P1-P4&NETBASE perimeter and baseline policy guide.&v1.2\\\midrule
+P1-P5&NETBASE identity, DHCP and domain security guide.&v1.2}
+\subt{Technical references}
+\small
+\textbf{[T1] Netgate.} \textit{LAGG (Link Aggregation), Failover mode}. \href{https://docs.netgate.com/pfsense/en/latest/interfaces/lagg.html}{docs.netgate.com/pfsense/en/latest/interfaces/lagg.html}.\\
+\textbf{[T2] Netgate.} \textit{Outbound NAT}. \href{https://docs.netgate.com/pfsense/en/latest/nat/outbound.html}{docs.netgate.com/pfsense/en/latest/nat/outbound.html}.\\
+\textbf{[T3] OPNsense.} \textit{Network Address Translation}. \href{https://docs.opnsense.org/manual/nat.html}{docs.opnsense.org/manual/nat.html}.\\
+\textbf{[T4] Microsoft Learn.} \textit{DNS and AD DS}. \href{https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/dns-and-ad-ds}{learn.microsoft.com}.\\
+\textbf{[T5] Microsoft Learn.} \textit{How the Windows Time Service Works}. \href{https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/how-the-windows-time-service-works}{learn.microsoft.com}.\\
+\textbf{[T6] R. Droms, IETF.} RFC 2131, \textit{Dynamic Host Configuration Protocol}, March 1997. \href{https://www.rfc-editor.org/rfc/rfc2131.html}{rfc-editor.org/rfc/rfc2131.html}.\\
+\textbf{[T7] Cisco.} \textit{Understand the Hot Standby Router Protocol Features and Functionality}. \href{https://www.cisco.com/c/en/us/support/docs/ip/hot-standby-router-protocol-hsrp/9234-hsrpguidetoc.html}{cisco.com}.
+\normalsize
+\note{Citation convention}{A reference such as \texttt{O4, p. 39} identifies page 39 of the Phase 4 laboratory record. The original page numbering is retained so that each claim can be checked against its source.}
+
+\page{Appendix A}{APPENDIX A / FLOW MATRIX}{HR and Finance control paths}\label{annex}
+\lead{This matrix summarizes the main flows relevant to Person 1's scope. It distinguishes a configured permission from a flow that was actually observed.}
+\tbl{P{24mm}P{34mm}P{31mm}Y}{\hd{Source}&\hd{Destination}&\hd{Service}&\hd{Control and evidence}\\\midrule
+PC1 / PC2&HSRP VIP \texttt{.1}&ICMP&Gateway replies observed, O2, p. 3.\\\midrule
+HR / Finance&Public test endpoint&TCP 443&Connections established from both clients, O4, pp. 23–24.\\\midrule
+PC1 / PC2&Public DNS server&UDP/TCP 53&Direct DNS worked in Phase 4; direct port 53 denied in Phase 5, O5, pp. 46–47.\\\midrule
+HR / Finance&DC1 / DC2&DNS, Kerberos, LDAP, SMB, RPC&Narrow ACL entries configured. Individual validation of every port is not established, O5, pp. 21–29.\\\midrule
+DHCP relay 20 / 30&DC1&UDP 67&Both client leases observed, O5, p. 31.\\\midrule
+DC1&FW1&NTP UDP 123&DC1 source is 10.10.0.1; successful synchronization observed, O5, p. 14.\\\midrule
+SOC analyst&PC1&ICMP&PC1 replies received, O4, pp. 26–27.\\\midrule
+PC1&SOC analyst&New ICMP echo&Denied by the HR ingress policy, O4, pp. 25–27.\\\midrule
+HR / Finance&WAF / WebAPP&TCP 80/443&Rules configured for host targets; full WAF-to-WebAPP transaction remains pending, O4, pp. 16–17.\\\midrule
+WebAPP&DB80&TCP 5432&Network permission is part of the design; application/database transaction remains pending.}
+\subt{Interpretation}
+The flow matrix is not a complete firewall export. It is a summary of the selected tests. Temporary diagnostic rules are not treated as permanent production permissions. The available evidence does not establish that every temporary exception was removed; a final rule inventory is therefore part of the remaining work.
+\source{O2, pp. 1–4; O4, pp. 16–27; O5, pp. 12–31 and 45–47.}
+
+\page{Appendix B}{APPENDIX B / CONFIGURATION EXCERPTS}{Sanitized reproduction snippets}
+\lead{The excerpts below illustrate the final configuration pattern. They are not complete device backups and must be reconciled with the live running configuration before use. Secrets, passwords and unrelated rules are omitted.}
+\subt{CORE-A department gateway and DHCP relay}
+\begin{lstlisting}
+interface Vlan20
+ description HR_GATEWAY
+ ip access-group HR_INGRESS in
+ ip address 10.10.20.2 255.255.255.0
+ ip helper-address 10.10.70.10
+ standby version 2
+ standby 20 ip 10.10.20.1
+ standby 20 priority 110
+ standby 20 preempt delay minimum 10
+!
+interface Vlan30
+ description FINANCE_GATEWAY
+ ip access-group FINANCE_INGRESS in
+ ip address 10.10.30.2 255.255.255.0
+ ip helper-address 10.10.70.10
+ standby version 2
+ standby 30 ip 10.10.30.1
+ standby 30 priority 110
+ standby 30 preempt delay minimum 10
+\end{lstlisting}
+\subt{Core return routes and default route}
+\begin{lstlisting}
+ip route 10.10.10.0 255.255.255.0 10.10.0.9
+ip route 10.10.70.0 255.255.255.0 10.10.0.9
+ip route 10.10.80.0 255.255.255.0 10.10.0.9
+ip route 10.10.90.0 255.255.255.0 10.10.0.9
+ip route 0.0.0.0 0.0.0.0 10.10.0.9
+\end{lstlisting}
+\subt{ACL structure — selected examples only}
+\begin{lstlisting}
+ip access-list extended HR_INGRESS
+ permit udp 10.10.20.0 0.0.0.255 host 224.0.0.102 eq 1985
+ permit tcp 10.10.20.0 0.0.0.255 host 10.10.10.10 eq 80
+ permit tcp 10.10.20.0 0.0.0.255 host 10.10.10.10 eq 443
+ deny ip 10.10.20.0 0.0.0.255 10.0.0.0 0.255.255.255 log
+ permit tcp 10.10.20.0 0.0.0.255 any eq 443
+ deny ip 10.10.20.0 0.0.0.255 any log
+\end{lstlisting}
+\note{Important}{The ACL excerpt is intentionally incomplete: the full policy includes additional service permits and reserved/private network denies. Do not replace the live ACL with this excerpt. The original Phase 4 and Phase 5 runbooks define the complete ordered entries.}
+\source{Final observed CORE-A excerpts in the repository; O5, p. 30; Phase 2 v1.2; Phase 4 Person 1 v1.2; Phase 5 Person 1 v1.2.}
+
+\page{Appendix C}{APPENDIX C / REBUILD CHECKLIST}{Ordered reproduction and acceptance gates}
+\lead{The following checklist gives a safe high-level order for rebuilding the lab. It is not a substitute for the full phase runbooks or the interface-specific recovery procedures.}
+\tbl{P{16mm}P{49mm}Y}{\hd{Phase}&\hd{Reproduction sequence}&\hd{Acceptance gate}\\\midrule
+0&Create/attach the shared GNS3 project; verify both clients open the same remote topology; record MAC/interface mapping and backups.&Shared project and remote console access confirmed.\\\midrule
+1&Create VLANs on CORE-A; set VTP roles; configure department and inter-core trunks; prepare Po1 and activate members in stages; set STP priorities.&VLANs synchronized; trunks match; Po1 is SU with both members P; STP root is CORE-A.\\\midrule
+2&Enable routing; configure five SVIs and HSRPv2 on both cores; test PC1–PC4 gateways; inspect routes and roles.&Five VIPs reachable; CORE-A Active and CORE-B Standby. Full CORE-A outage test remains separate.\\\midrule
+3&Map FW2 NICs by MAC; configure service interfaces and failover LAGG; activate Gi1/1 in VLAN 190; add routes both directions.&FW2 transit .9 and VIP .12 reachable; route tables consistent; host tests recorded separately.\\\midrule
+4&Configure FW1 WAN/DMZ/transit; add return routes and defaults; disable FW2 outbound NAT; configure FW1 NAT, firewall rules and department ACLs.&Fresh permitted/denied tests match rules, counters and return routes; secondary FW2 path verified.\\\midrule
+5&Configure DC1 AD DS/DNS; add DC2; verify replication/time; create users/groups; enable DHCP scopes/relay; apply DNS/GPO/NTFS controls.&Leases, DNS, logons, policies and local NTFS tests pass for the tested endpoints; backup and unavailable tests remain explicit.}
+\subt{Before every risky change}
+Save a known-good configuration, preserve console recovery, record current interface and endpoint settings, coordinate shared-device ownership and define the expected result before applying the change. After a test, restore all temporary shutdowns and endpoint settings, then verify the baseline again.
+\source{Phase runbooks v5.4.1 and v1.2; Person 1 final report and project context, 13 December 2026.}
+
+\page{Appendix D}{APPENDIX D / EVIDENCE REGISTER}{Selected evidence locations}\label{evidence}
+\lead{The report uses a small set of figures selected from the original laboratory records. The source-page references below allow a reviewer to inspect the wider evidence without embedding every screenshot.}
+\tbl{P{15mm}P{46mm}Y}{\hd{Record}&\hd{Primary evidence}&\hd{Use in this report}\\\midrule
+O0&pp. 1–15, 16–32 and 57–62.&Shared GNS3 platform, cabling evolution and final topology.\\\midrule
+O1&pp. 6–16 and 17–22.&VTP/VLAN state, core trunks, STP root, Po1 membership and ARP packets during member loss.\\\midrule
+O2&pp. 1–4.&CORE-A SVI/gateway tests and initial HSRP observations.\\\midrule
+O3&pp. 2–5, 9–20 and 29–30.&FW2 interface mapping, LAGG configuration, routes, APP10 gateway test and virtualization behavior.\\\midrule
+O4&pp. 23–27 and 30–52.&Internet tests, denied flows, ACL logs/counters, failed failover diagnosis, CORE-B correction and successful retest.\\\midrule
+O5&pp. 3–15, 21, 30–52.&AD DS/DNS, replication, time, DHCP leases, DNS restriction, GPO, NTFS and DC1 exports.}
+\subt{Selected screenshot files retained in the source tree}
+\texttt{trunk.png}, \texttt{root.png}, \texttt{po.png}, \texttt{down.png}, \texttt{arp1.png}, \texttt{arp2.png}, \texttt{ping.png}, \texttt{hsA.png}, \texttt{hsB.png}, \texttt{rt.png}, \texttt{app.png}, \texttt{nat.png}, \texttt{off.png}, \texttt{deny.png}, \texttt{logs.png}, \texttt{lagg.png}, \texttt{shut.png}, \texttt{mac.png}, \texttt{macA.png}, \texttt{test.png}, \texttt{dns-dc.png}, \texttt{dns-ext.png}, \texttt{lease.png}, \texttt{gpo.png}, \texttt{block.png}, \texttt{hr.png}, \texttt{fin.png}, \texttt{acl.png}, \texttt{events.png} and \texttt{export.png}.
+\subt{Publication safeguards}
+Only selected, redacted evidence is included in this report. Do not publish passwords, private keys, raw firewall backups, full AD exports, private Tailscale addresses or personal filesystem paths. The GitHub repository contains sanitized excerpts, not complete private configuration archives.
+\source{Evidence locators O0–O5 are original notebook PDF pages; selected crops are stored under \texttt{report/src/figures/}.}
+
+\page{Appendix E}{APPENDIX E / GLOSSARY}{Technical terms}
+\tbl{P{25mm}YY}{\hd{Term}&\hd{Meaning}&\hd{Role in PayAtlas}\\\midrule
+ACL&Access Control List.&Filters packets at the ingress of department VLANs on the Cisco cores.\\\midrule
+AD DS&Active Directory Domain Services.&Centralized domain accounts, authentication and directory objects.\\\midrule
+ARP&Address Resolution Protocol.&Maps a local IPv4 address to a MAC address; used to inspect the surviving Layer 2 path.\\\midrule
+DHCP&Dynamic Host Configuration Protocol.&Distributes IP addresses, gateways, DNS servers and suffixes.\\\midrule
+DMZ&Demilitarized Zone.&Perimeter segment for the planned WAF/reverse proxy.\\\midrule
+DNS&Domain Name System.&Resolves domain and external names; AD uses SRV records to locate services.\\\midrule
+GPO&Group Policy Object.&Applies computer or user settings according to OU/link scope.\\\midrule
+HSRP&Hot Standby Router Protocol.&Provides a shared virtual gateway address across two core switches.\\\midrule
+LACP&Link Aggregation Control Protocol.&Negotiates the two-member Cisco Po1 bundle.\\\midrule
+LAGG&Link aggregation group.&FW2 interface that uses active/standby failover between core links.\\\midrule
+NAT&Network Address Translation.&FW1 translates approved internal source addresses on the WAN.\\\midrule
+NTFS&New Technology File System.&Stores local folder/file permissions on CLIENT1.\\\midrule
+SOC&Security Operations Center.&Monitoring and alert workflow required by the brief; full pipeline remains pending.\\\midrule
+STP&Spanning Tree Protocol.&Prevents Layer 2 loops across dual-homed access switches.\\\midrule
+SVI&Switch Virtual Interface.&Layer 3 VLAN interface on a Cisco core.\\\midrule
+VLAN&Virtual Local Area Network.&Separates department and service broadcast domains.\\\midrule
+VTP&VLAN Trunking Protocol.&Distributes VLAN database changes between configured switches.}
+

@@ -12,7 +12,7 @@
 \definecolor{line}{HTML}{B8CFD6}
 \definecolor{gold}{HTML}{B4562F}
 \hypersetup{colorlinks=true,linkcolor=sea,urlcolor=sea,pdftitle={M352 et M354 PROJECT — Infrastructure d’entreprise sous GNS3},pdfsubject={Rapport individuel, phases 0 à 5},pdflang=fr-FR}
-\graphicspath{{figures/}}
+\input{../editions}
 \setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
 \linespread{1.13}\raggedright\raggedbottom
 \hyphenpenalty=10000 \emergencystretch=2em
@@ -20,7 +20,7 @@
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\small\bfseries\color{ink}M352 \& M354\quad\textcolor{sea}{/}\quad PROJECT}
 \fancyhead[R]{\small\color{slate}\rubrique}
-\fancyfoot[L]{\footnotesize\color{slate}ENSA Tétouan\quad · \quad GCSE3\quad · \quad 2026–2027}
+\fancyfoot[L]{\footnotesize\color{slate}PayAtlas\quad · \quad Référence technique\quad · \quad 2026}
 \fancyfoot[R]{\small\color{sea}\bfseries\thepage}
 \renewcommand{\headrule}{\color{line}\hrule height .5pt}
 \newcommand{\page}[3]{\clearpage\phantomsection\renewcommand{\rubrique}{#1}\color{ink}\pdfbookmark[1]{#3}{b\thepage}
@@ -35,8 +35,8 @@
 \newcommand{\hd}[1]{\textbf{\textcolor{sea}{#1}}}
 \newcounter{preuve}
 \newcommand{\leg}[2]{\par\refstepcounter{preuve}{\small\color{slate}\textbf{\color{sea}Fig. \thepreuve}\enspace #1\hspace{.5em}{\footnotesize #2}\par}\vspace{1mm}}
-\newcommand{\pic}[2]{\par\smallskip{\centering\includegraphics[width=#1\linewidth]{figures/#2.png}\par}}
-\newcommand{\pair}[2]{\par\smallskip\noindent\begin{minipage}[c]{.487\linewidth}\includegraphics[width=\linewidth]{figures/#1.png}\end{minipage}\hfill\begin{minipage}[c]{.487\linewidth}\includegraphics[width=\linewidth]{figures/#2.png}\end{minipage}\par}
+\newcommand{\pic}[2]{\par\smallskip{\centering\includegraphics[width=#1\linewidth]{\evidencepath/#2.png}\par}}
+\newcommand{\pair}[2]{\par\smallskip\noindent\begin{minipage}[c]{.487\linewidth}\includegraphics[width=\linewidth]{\evidencepath/#1.png}\end{minipage}\hfill\begin{minipage}[c]{.487\linewidth}\includegraphics[width=\linewidth]{\evidencepath/#2.png}\end{minipage}\par}
 \newcommand{\duo}[2]{\par\begin{minipage}[t]{.48\linewidth}\vspace{0pt}\raggedright #1\end{minipage}\hfill\begin{minipage}[t]{.48\linewidth}\vspace{0pt}\raggedright #2\end{minipage}\par}
 \tikzset{box/.style={draw=line,fill=pale,rounded corners=3pt,align=center,minimum height=12mm,inner sep=4pt,font=\small},active/.style={box,fill=mint,draw=sea},core/.style={box,fill=ink,text=white,draw=ink},wire/.style={line width=1pt,draw=slate},go/.style={wire,draw=sea,-{Stealth[length=2.4mm]}},back/.style={wire,draw=gold,dashed,-{Stealth[length=2.4mm]}},lab/.style={font=\footnotesize,align=center,fill=white,text=slate,inner sep=2pt}}
 \newcommand{\schema}[1]{\par\smallskip{\centering\input{schemas/#1}\par}\smallskip}

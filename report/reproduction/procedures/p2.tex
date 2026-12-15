@@ -1,0 +1,116 @@
+\page{Routing  /  Reproduction}{PHASE 2    \quad / \quad    PROCEDURE 2.01}{Enable routing without moving service gateways}\label{lab2.01}
+\lead{An SVI routes only while its VLAN has a usable Layer 2 path. A VLAN database entry alone cannot keep its connected route in the forwarding table.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Finish the Po1 and department checks. Verify CORE-A supports routing. P2 owns the matching layer 3 change on CORE-B. Keep the firewall-facing port staged for the next phase.\\\midrule \hd{Apply}&Enable IPv4 routing on CORE-A. Create only the department and transit SVIs listed in the gateway table. Use the earlier examples for VLANs 20 and 190 and the next procedure for the other three.\\\midrule \hd{Inspect}&Match every connected prefix to its intended local address. Expect a local host route for each active interface on images displaying local routes separately.}
+\subt{CORE-A routing checks}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+show ip interface brief
+show vlan brief
+show interfaces trunk
+configure terminal
+ip routing
+end
+show ip route connected
+show interfaces Vlan190
+show spanning-tree vlan 190
+\end{lstlisting}
+\subt{Acceptance check}
+The routing table contains the four department networks and the /29 transit when their respective SVIs are up. No default route is needed for these local tests.
+\note{If the check fails}{For a missing connected route, check SVI administration, VLAN presence and forwarding on Po1 or a department link. Do not install a static route to conceal a down SVI.}
+\source{Phase 2 guide, pp. 1–2; O2, pp. 1–2 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Routing  /  Reproduction}{PHASE 2    \quad / \quad    PROCEDURE 2.02}{Complete the CORE-A virtual gateways}\label{lab2.02}
+\lead{The group number follows the VLAN. The address ending in .2 belongs to CORE-A, while clients use the virtual address ending in .1. P2 retains .3 on CORE-B.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Confirm each network is /24. Use HSRPv2 on both peers and verify priority 110 is reserved for CORE-A. The transit /29 uses a different host layout.\\\midrule \hd{Apply}&Add the three SVIs shown below to the preceding configuration. Keep department ACL activation and DHCP helpers in their later phases so each failure has a smaller search space.\\\midrule \hd{Inspect}&Compare group, version, local address and virtual address on each peer before running the client probes.}
+\subt{CORE-A only, companion to the earlier VLAN 20 and 190 examples}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+configure terminal
+interface Vlan30
+ ip address 10.10.30.2 255.255.255.0
+ standby version 2
+ standby 30 ip 10.10.30.1
+ standby 30 priority 110
+ standby 30 preempt delay minimum 10
+ no shutdown
+exit
+interface Vlan40
+ ip address 10.10.40.2 255.255.255.0
+ standby version 2
+ standby 40 ip 10.10.40.1
+ standby 40 priority 110
+ standby 40 preempt delay minimum 10
+ no shutdown
+exit
+interface Vlan50
+ ip address 10.10.50.2 255.255.255.0
+ standby version 2
+ standby 50 ip 10.10.50.1
+ standby 50 priority 110
+ standby 50 preempt delay minimum 10
+ no shutdown
+end
+\end{lstlisting}
+\subt{Acceptance check}
+All five groups must have a distinct virtual address. A ten-second minimum preemption delay is a configured parameter, not an observed convergence time.
+\note{If the check fails}{If the standby remains unknown after P2 is ready, compare group version, VLAN transport and peer addresses on both consoles before adjusting priority.}
+\source{Phase 2 guide, p. 2; O5, pp. 30 and 51–52 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Routing  /  Reproduction}{PHASE 2    \quad / \quad    PROCEDURE 2.03}{Separate physical reachability from VIP reachability}\label{lab2.03}
+\lead{A reply from the virtual address proves that a gateway answered. It does not tell the operator which peer answered or whether the second physical address is reachable.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Use PC1 on the HR access port and PC2 on Finance. Confirm the .250 addresses are free and not leased. These are temporary pre-DHCP endpoint settings.\\\midrule \hd{Apply}&Apply the address on each client separately. Probe the VIP first, then each physical SVI. Have P2 inspect the standby role at the same time.\\\midrule \hd{Inspect}&Compare the client mask, default gateway and received reply source. Record missing replies rather than counting only successful requests. No Internet route is expected here.}
+\subt{VPCS commands on each named endpoint}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+PC1> ip 10.10.20.250/24 10.10.20.1
+PC1> show ip
+PC1> ping 10.10.20.1 -c 5
+PC1> ping 10.10.20.2 -c 5
+PC1> ping 10.10.20.3 -c 5
+
+PC2> ip 10.10.30.250/24 10.10.30.1
+PC2> show ip
+PC2> ping 10.10.30.1 -c 5
+PC2> ping 10.10.30.2 -c 5
+PC2> ping 10.10.30.3 -c 5
+\end{lstlisting}
+\subt{Acceptance check}
+O2 records PC1 reaching all three HR destinations and PC2 reaching its VIP. The extra Finance physical probes are rebuild checks.
+\note{If the check fails}{When both physical addresses answer but the VIP fails, inspect the group state and VIP definition. If none answer, verify the access VLAN and client prefix first.}
+\source{O2, pp. 3–4; phase 2 guide, p. 3 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Routing  /  Reproduction}{PHASE 2    \quad / \quad    PROCEDURE 2.04}{Reconcile both HSRP views}\label{lab2.04}
+\lead{An active router can report an unknown neighbor while the other router is still being prepared. Treating that snapshot as proof of redundancy would miss a split or absent peer.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Wait for both operators to finish the matching groups. Check VLAN 190 remains carried across Po1 even before the physical firewall-facing access ports are released.\\\midrule \hd{Apply}&Read the active and standby columns from both devices. For group 20, A should show local active and the .3 peer in standby. B should report .2 active and local standby.\\\midrule \hd{Inspect}&Repeat for the three remaining departments. For group 190 the physical addresses are .10 and .11 and the VIP is .12. Record all five rows on each core together.}
+\subt{Compare these outputs on the two peers}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+show standby brief
+show standby Vlan20
+show standby Vlan190
+show ip interface brief
+show interfaces Port-channel1 trunk
+show spanning-tree vlan 190
+show ip access-lists
+\end{lstlisting}
+\subt{Acceptance check}
+The final capture pair supersedes the early unknown peer. The result supports election and role agreement. It cannot establish outage duration.
+\note{If the check fails}{Two active peers require a check of the common broadcast domain. After later ACL changes also recheck HSRPv2 multicast permissions before changing the election parameters.}
+\source{O2, p. 1; O5, pp. 51–52 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Routing  /  Reproduction}{PHASE 2    \quad / \quad    PROCEDURE 2.05}{Design a separate core-loss exercise}\label{lab2.05}
+\lead{The link test in phase 4 changes the active FW2 member. It cannot demonstrate that CORE-B will take ownership of every virtual gateway during a complete CORE-A failure.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Use an isolated project copy. Agree on a restoration point, a maximum interruption and a second console for CORE-B. Verify both members of Po1 and record peer roles first.\\\midrule \hd{Apply}&Run continuous timestamped probes from a department client. Have the second operator monitor CORE-B. In an approved maintenance window stop only the CORE-A guest, then restore it after the agreed observation interval.\\\midrule \hd{Inspect}&Capture the last successful probe, first missed probe, role transition, first restored reply and final preemption. Distinguish client reachability from application session survival.}
+\subt{Proposed observation sequence, not a recorded outage}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+# Independent Linux test station if one is available
+ping -D -i 1 10.10.20.1
+
+! CORE-B before, during and after
+show clock
+show standby brief
+show ip route connected
+show spanning-tree vlan 20
+show interfaces Gi1/1 status
+\end{lstlisting}
+\subt{Acceptance check}
+Acceptance requires the surviving peer to control the expected VIPs and the clients to recover within a previously agreed target. Report an interval bounded by probe frequency. No measured result exists here.
+\note{If the check fails}{Restore CORE-A immediately if management or the standby path is lost. Preserve logs before retrying. Check spanning-tree convergence and upstream routing independently of HSRP.}
+\source{Phase 2 guide, pp. 3–5; O5, pp. 51–52 \quad / \quad \hyperref[steps]{Procedure index}}
+

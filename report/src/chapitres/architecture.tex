@@ -35,11 +35,11 @@ Les deux clients dépendent du même hôte physique. La perte de cet hôte inter
 \source{O0, p. 1–15. Le réseau privé d’administration est volontairement omis du plan d’adressage de l’entreprise.}
 \page{01  /  Architecture}{01.2\quad TOPOLOGIE}{Organisation des zones de confiance}
 \lead{La position de la passerelle détermine où un flux peut être contrôlé. Les départements ont leur passerelle sur les cœurs. Les services, eux, rejoignent le réseau par FW2.}
-\schema{topologie}
-\leg{Topologie logique consolidée. Le trait double représente Po1 et les pointillés la liaison de secours de FW2.}{O0, p. 57–62. O3, p. 29. O4, p. 43–52.}
+\diagram{.94}{architecture}
+\leg{Responsabilité à gauche et état à droite. Trait double pour Po1, tirets pour le secours, pointillés pour les liaisons prévues.}{O0, p. 57–62. O3, p. 29. O4, p. 43–52.}
 \subt{Conséquence pour le filtrage}
 Un paquet émis par les RH vers la Finance peut être routé localement par CORE-A. Il échappe alors aux règles de FW2 et de FW1. À l’inverse, une requête RH vers DC1 quitte le cœur par le transit 190 et traverse FW2. Cette différence impose de placer une première politique sur les interfaces des départements.
-\source{La vue présente les raccordements utiles aux essais. Le réseau d’administration 60, limité à une démonstration par VPCS, est exclu de cette vue.}
+\source{Les zones 60 et 99 rappellent le périmètre initial. Les services applicatifs et la supervision dépassent le lot réseau de Personne 1.}
 \page{01  /  Architecture}{01.3\quad ADRESSAGE}{Passerelles et réseaux de transit}
 \lead{Le plan d’adressage réserve un sous-réseau par département et par service. Deux préfixes plus courts séparent les liaisons de transit des segments utilisateurs.}
 \tbl{P{30mm}P{35mm}Y}{\hd{Zone}&\hd{Préfixe IPv4}&\hd{Passerelle ou adresses utiles}\\\midrule

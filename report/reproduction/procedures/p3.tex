@@ -1,0 +1,146 @@
+\page{Internal firewall  /  Reproduction}{PHASE 3    \quad / \quad    PROCEDURE 3.01}{Map the guest adapters before changing FW2}\label{lab3.01}
+\lead{A previously assigned firewall adapter can be attached to a different GNS3 cable after a template change. Match the hardware addresses in the local console to the topology before editing interface assignments.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&P2 first establishes management through the SOC interface. Retain the independent GNS3 console. Export the current pfSense configuration privately and record its restore location.\\\midrule \hd{Apply}&Compare the adapter addresses shown at the guest console with the GNS3 adapter list. Write the zone next to each pair. Use logical labels in notes intended for sharing.\\\midrule \hd{Inspect}&Check the administrative path after every reassignment. Move the upstream role to the inter-firewall cable before freeing a guest interface still assigned as WAN.}
+\subt{pfSense console and assignment worksheet}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+ifconfig -a
+netstat -rn -f inet
+
+# Observed role map
+em0      CORE-A      em1      CORE-B
+em2      FW1         em3      Identity
+em4      SOC         em5      APP/DB parent
+em5.10   APP10       em5.80   DB80
+\end{lstlisting}
+\subt{Acceptance check}
+All mapped roles should be unique, apart from intentional VLAN children and the two LAGG members. The lab order below applies to this guest only.
+\note{If the check fails}{If the management session drops, stop editing. At the console compare the LAN assignment and address with the saved map. Restore the known working assignment before continuing.}
+\source{O3, pp. 2–8; phase 3 guide, p. 1 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Internal firewall  /  Reproduction}{PHASE 3    \quad / \quad    PROCEDURE 3.02}{Assign Identity as a dedicated service interface}\label{lab3.02}
+\lead{The server switch provides untagged delivery to the firewall. The interface label Identity 70 describes the segment, not an instruction to add a second VLAN tag on em3.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Confirm with P2 that the switch port facing the guest and the domain-controller ports share the intended access VLAN. Reserve the gateway and both server addresses.\\\midrule \hd{Apply}&In Interfaces / Assignments add the mapped NIC, enable it as IDENTITY and choose static IPv4. Enter the settings below. Apply the change and inspect interface status.\\\midrule \hd{Inspect}&Check for the directly connected route before adding firewall exceptions. Record the current network settings at DC1 if the server is available. A powered-off server cannot validate the path.}
+\subt{pfSense interface settings and later Windows checks}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+Parent                  em3
+IPv4                    10.10.70.1/24
+Upstream gateway        None
+Private network block   Off on this internal interface
+Bogon block             Off on this internal interface
+
+# Windows PowerShell on DC1
+Get-NetIPConfiguration
+Get-NetRoute -AddressFamily IPv4 -DestinationPrefix 0.0.0.0/0
+\end{lstlisting}
+\subt{Acceptance check}
+The gateway belongs on the dedicated physical interface. Successful DC traffic in phase 5 adds evidence beyond the interface configuration itself.
+\note{If the check fails}{A missing connected prefix suggests the interface is disabled or misassigned. A present prefix with no neighbor calls for checking switch membership and host addressing before opening ports.}
+\source{O3, pp. 9–12; O5, pp. 3 and 14 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Internal firewall  /  Reproduction}{PHASE 3    \quad / \quad    PROCEDURE 3.03}{Build the application child on the shared trunk}\label{lab3.03}
+\lead{The em5 cable carries two protected networks. The IPv4 address belongs on the VLAN child. Assigning the same subnet to the untagged parent produces an ambiguous routing boundary.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&P2 confirms the switch uplink carries 10 and 80 and the two server ports are access ports. Record the current DB80 child so it survives changes to the same parent.\\\midrule \hd{Apply}&In Interfaces / Assignments / VLANs create tag 10 on em5. Return to Assignments, select that child, enable APP10 and assign 10.10.10.1/24 without an upstream gateway.\\\midrule \hd{Inspect}&Check the guest interface address and selected route. Inspect the tagged switch uplink for VLAN 10. A capture on an access port may show no tag even when the trunk is correct.}
+\subt{Interface assignment and guest-side checks}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+# FW2 shell
+ifconfig em5
+ifconfig em5.10
+netstat -rn -f inet
+
+# WebAPP shell
+ip -brief address
+ip route get 10.10.10.1
+ip neigh show
+\end{lstlisting}
+\subt{Acceptance check}
+The documented gateway test passes on APP10. P2 separately observed FW2 reaching the DB host. Neither test runs a database query.
+\note{If the check fails}{If APP10 fails while DB80 works, compare the child tag, allowed VLAN list and application access port. Avoid resetting the parent because it would interrupt both services.}
+\source{O3, pp. 10–12 and 29–30; P2 report, p. 39 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Internal firewall  /  Reproduction}{PHASE 3    \quad / \quad    PROCEDURE 3.04}{Create the active and standby transit members}\label{lab3.04}
+\lead{Failover mode allows two physical links to independent switches. They are not a cross-switch LACP bundle. The inter-core Po1 and FW2 lagg0 solve different failures.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Verify em0 and em1 are available as members and do not own a live management, WAN or service address. Keep the SOC path working and both core access ports staged.\\\midrule \hd{Apply}&Under Interfaces / Assignments / LAGGs create a failover group. Select em0 as the primary and em1 as the backup. Assign lagg0 to TRANSIT with the /29 address below.\\\midrule \hd{Inspect}&Inspect member order, active flag and logical address. Disable private and bogon filtering only for this internal interface. Leave its upstream gateway unset.}
+\subt{One logical address and one active member}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+Protocol           failover
+Members            em0, em1
+Interface          lagg0 / TRANSIT
+IPv4               10.10.0.9/29
+IPv4 upstream      None
+
+ifconfig lagg0
+ifconfig em0
+ifconfig em1
+\end{lstlisting}
+\subt{Acceptance check}
+Only lagg0 owns 10.10.0.9. After the next cable release the A-facing member should be active. The virtual address .12 must remain on the cores.
+\note{If the check fails}{If an adapter is unavailable for selection, inspect current interface assignments. Never remove the only working administrative path to free a member. Restore the previous map first.}
+\source{O3, pp. 12–16; phase 3 guide, p. 2 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Internal firewall  /  Reproduction}{PHASE 3    \quad / \quad    PROCEDURE 3.05}{Activate the core-facing access ports}\label{lab3.05}
+\lead{A failover member sends untagged Ethernet frames into VLAN 190. Both switch ports must belong to that VLAN even when one member is idle.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Verify VLAN 190, its forwarding path over Po1 and both physical SVI addresses. Have P2 confirm the CORE-B port independently. Agree on one port change at a time.\\\midrule \hd{Apply}&Configure Gi1/1 on CORE-A as below. P2 releases the same port on B. Verify administrative and line protocol status on each device instead of relying on a simulator icon.\\\midrule \hd{Inspect}&From the FW2 shell explicitly select the transit address. A successful VIP probe should be accompanied by a neighbor on the intended interface. Return tests toward the firewall may need a specific rule.}
+\subt{CORE-A configuration and FW2 source-selected probe}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+configure terminal
+interface Gi1/1
+ switchport mode access
+ switchport access vlan 190
+ switchport nonegotiate
+ no shutdown
+end
+show interfaces Gi1/1 status
+show spanning-tree vlan 190
+show standby brief
+
+# FW2
+ping -S 10.10.0.9 -c 5 10.10.0.12
+\end{lstlisting}
+\subt{Acceptance check}
+Record the two connected ports and the reply from the VIP. Phase 4 later revealed a shut secondary port, so repeat the two-port check before every outage exercise.
+\note{If the check fails}{If only the active side works, inspect the far-end running configuration for shutdown and the VLAN 190 forwarding state. Do not move the VIP to pfSense.}
+\source{O3, pp. 15–19; O4, pp. 38–40 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Internal firewall  /  Reproduction}{PHASE 3    \quad / \quad    PROCEDURE 3.06}{Install service and department routes}\label{lab3.06}
+\lead{The forward lookup for a server and the return lookup for a department use different next hops on the same transit segment. A default route can conceal a missing explicit entry later.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Complete the transit test and verify no protected service already appears as a connected core network. P2 owns the equivalent CORE-B routes.\\\midrule \hd{Apply}&Install the four service routes below. In pfSense System / Routing add a TRANSIT gateway pointing to 10.10.0.12. Set IPv4 default to None during this phase, then add the HR and Finance routes through that gateway.\\\midrule \hd{Inspect}&P2 adds Development and IT through the same VIP. Inspect the kernel routing table after applying. Verify no automatic default was selected toward the cores.}
+\subt{CORE-A static routes and pfSense return targets}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+configure terminal
+ip route 10.10.10.0 255.255.255.0 10.10.0.9
+ip route 10.10.70.0 255.255.255.0 10.10.0.9
+ip route 10.10.80.0 255.255.255.0 10.10.0.9
+ip route 10.10.90.0 255.255.255.0 10.10.0.9
+end
+show ip route static
+show ip route 10.10.70.10
+
+# FW2
+route -n get 10.10.20.250
+route -n get 10.10.30.250
+\end{lstlisting}
+\subt{Acceptance check}
+Four department prefixes return through .12 and four service prefixes leave each core through .9. The WAN-facing default is introduced in phase 4 only.
+\note{If the check fails}{A default from FW2 toward the cores can loop with the later core default. Remove that unintended selection, verify the specific return routes and repeat a destination lookup.}
+\source{O3, pp. 16–19; O4, p. 43 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Internal firewall  /  Reproduction}{PHASE 3    \quad / \quad    PROCEDURE 3.07}{Bound the temporary diagnostic rules}\label{lab3.07}
+\lead{A transit packet, a packet to the firewall itself and an application connection have different destinations. A narrow diagnostic rule should distinguish them.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Confirm each actual host IP and check whether a permanent rule already covers the test. Keep management exceptions under P2's control.\\\midrule \hd{Apply}&Create temporary IPv4 ICMP echo passes on the receiving interfaces only. Use the documented endpoint pairs. Label each temporary rule, its operator and its removal condition. Save and apply.\\\midrule \hd{Inspect}&Test one source at a time. Compare the response with the matching firewall entry. Disable temporary permissions after their replacement controls are verified and record the removal.}
+\subt{Rebuild rule intent and corresponding test locations}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+TRANSIT     10.10.20.250   ->  This Firewall    echo request
+IDENTITY    10.10.70.10    ->  10.10.70.1       echo request
+APP10       10.10.10.10    ->  10.10.10.1       echo request
+
+PC1> ping 10.10.0.9 -c 5
+# On DC1
+ping -n 4 10.10.70.1
+# On WebAPP
+ping -c 4 10.10.10.1
+\end{lstlisting}
+\subt{Acceptance check}
+The APP10 test shows four replies. Treat missing host tests as pending. The evidence does not certify that every temporary entry was removed from every device.
+\note{If the check fails}{If the host cannot resolve its local gateway at Layer 2, an ICMP rule cannot repair it. If resolution succeeds, inspect the incoming interface and destination type before changing permissions.}
+\source{O3, pp. 19–20 and 27–30; phase 3 guide, p. 3 \quad / \quad \hyperref[steps]{Procedure index}}
+

@@ -1,0 +1,71 @@
+\page{Procedure index}{FIELD GUIDE \quad / \quad 1 OF 2}{Platform and network paths}\label{steps}
+\lead{Use the chapter summaries for observed results. The numbered procedures translate those records into a rebuild sequence. Commands are examples for an isolated lab, not a transcript or a single script.}
+\begingroup\setlength{\parskip}{0pt}\fontsize{10}{15}\selectfont
+\subt{00 / Platform}
+\hyperref[lab0.01]{\makebox[14mm][l]{\hd{0.01}}Connect a second operator to the same project\dotfill\pageref*{lab0.01}}\par
+\hyperref[lab0.02]{\makebox[14mm][l]{\hd{0.02}}Prepare the virtual appliance inventory\dotfill\pageref*{lab0.02}}\par
+\hyperref[lab0.03]{\makebox[14mm][l]{\hd{0.03}}Cable the two core switches\dotfill\pageref*{lab0.03}}\par
+\hyperref[lab0.04]{\makebox[14mm][l]{\hd{0.04}}Separate service and management attachments\dotfill\pageref*{lab0.04}}\par
+\hyperref[lab0.05]{\makebox[14mm][l]{\hd{0.05}}Install and verify the Ubuntu service host\dotfill\pageref*{lab0.05}}\par
+\hyperref[lab0.06]{\makebox[14mm][l]{\hd{0.06}}Set a recoverable starting state\dotfill\pageref*{lab0.06}}\par
+\subt{01 / Switching}
+\hyperref[lab1.01]{\makebox[14mm][l]{\hd{1.01}}Establish the switching baseline\dotfill\pageref*{lab1.01}}\par
+\hyperref[lab1.02]{\makebox[14mm][l]{\hd{1.02}}Stage the VTP peer and secondary root\dotfill\pageref*{lab1.02}}\par
+\hyperref[lab1.03]{\makebox[14mm][l]{\hd{1.03}}Stage restricted department trunks\dotfill\pageref*{lab1.03}}\par
+\hyperref[lab1.04]{\makebox[14mm][l]{\hd{1.04}}Bring up the bundle one member at a time\dotfill\pageref*{lab1.04}}\par
+\hyperref[lab1.05]{\makebox[14mm][l]{\hd{1.05}}Release access switches in dependency order\dotfill\pageref*{lab1.05}}\par
+\hyperref[lab1.06]{\makebox[14mm][l]{\hd{1.06}}Exercise each inter-core cable separately\dotfill\pageref*{lab1.06}}\par
+\hyperref[lab1.07]{\makebox[14mm][l]{\hd{1.07}}Freeze the Layer 2 handoff\dotfill\pageref*{lab1.07}}\par
+\subt{02 / Routing}
+\hyperref[lab2.01]{\makebox[14mm][l]{\hd{2.01}}Enable routing without moving service gateways\dotfill\pageref*{lab2.01}}\par
+\hyperref[lab2.02]{\makebox[14mm][l]{\hd{2.02}}Complete the CORE-A virtual gateways\dotfill\pageref*{lab2.02}}\par
+\hyperref[lab2.03]{\makebox[14mm][l]{\hd{2.03}}Separate physical reachability from VIP reachability\dotfill\pageref*{lab2.03}}\par
+\hyperref[lab2.04]{\makebox[14mm][l]{\hd{2.04}}Reconcile both HSRP views\dotfill\pageref*{lab2.04}}\par
+\hyperref[lab2.05]{\makebox[14mm][l]{\hd{2.05}}Design a separate core-loss exercise\dotfill\pageref*{lab2.05}}\par
+\subt{03 / Internal firewall}
+\hyperref[lab3.01]{\makebox[14mm][l]{\hd{3.01}}Map the guest adapters before changing FW2\dotfill\pageref*{lab3.01}}\par
+\hyperref[lab3.02]{\makebox[14mm][l]{\hd{3.02}}Assign Identity as a dedicated service interface\dotfill\pageref*{lab3.02}}\par
+\hyperref[lab3.03]{\makebox[14mm][l]{\hd{3.03}}Build the application child on the shared trunk\dotfill\pageref*{lab3.03}}\par
+\hyperref[lab3.04]{\makebox[14mm][l]{\hd{3.04}}Create the active and standby transit members\dotfill\pageref*{lab3.04}}\par
+\hyperref[lab3.05]{\makebox[14mm][l]{\hd{3.05}}Activate the core-facing access ports\dotfill\pageref*{lab3.05}}\par
+\hyperref[lab3.06]{\makebox[14mm][l]{\hd{3.06}}Install service and department routes\dotfill\pageref*{lab3.06}}\par
+\hyperref[lab3.07]{\makebox[14mm][l]{\hd{3.07}}Bound the temporary diagnostic rules\dotfill\pageref*{lab3.07}}\par
+\endgroup
+\note{Before running a block}{Identify the host and privilege level, replace placeholders locally and save the current state. Read each acceptance check before changing a shared component.}\source{\hyperref[stepsb]{Continue to firewall and identity procedures}}
+\page{Procedure index}{FIELD GUIDE \quad / \quad 2 OF 2}{Security and domain services}\label{stepsb}
+\lead{Review the policy in order. If building directly to the domain profile, keep client DNS restricted from the outset. The earlier public DNS test belongs to Phase 4 only.}
+\begingroup\setlength{\parskip}{0pt}\fontsize{10}{15}\selectfont
+\subt{04 / Perimeter}
+\hyperref[lab4.01]{\makebox[14mm][l]{\hd{4.01}}Assign the perimeter interfaces\dotfill\pageref*{lab4.01}}\par
+\hyperref[lab4.02]{\makebox[14mm][l]{\hd{4.02}}Install return routes through FW2\dotfill\pageref*{lab4.02}}\par
+\hyperref[lab4.03]{\makebox[14mm][l]{\hd{4.03}}Keep source translation at the WAN edge\dotfill\pageref*{lab4.03}}\par
+\hyperref[lab4.04]{\makebox[14mm][l]{\hd{4.04}}Define the external destination boundary\dotfill\pageref*{lab4.04}}\par
+\hyperref[lab4.05]{\makebox[14mm][l]{\hd{4.05}}Order FW2 rules for department traffic\dotfill\pageref*{lab4.05}}\par
+\hyperref[lab4.06]{\makebox[14mm][l]{\hd{4.06}}Constrain the firewall management path\dotfill\pageref*{lab4.06}}\par
+\hyperref[lab4.07]{\makebox[14mm][l]{\hd{4.07}}Trace the planned application chain\dotfill\pageref*{lab4.07}}\par
+\hyperref[lab4.08]{\makebox[14mm][l]{\hd{4.08}}Bind the department ACLs to both cores\dotfill\pageref*{lab4.08}}\par
+\hyperref[lab4.09]{\makebox[14mm][l]{\hd{4.09}}Read the ACL as a packet decision\dotfill\pageref*{lab4.09}}\par
+\hyperref[lab4.10]{\makebox[14mm][l]{\hd{4.10}}Correlate the positive and negative controls\dotfill\pageref*{lab4.10}}\par
+\hyperref[lab4.11]{\makebox[14mm][l]{\hd{4.11}}Exercise and restore the standby member\dotfill\pageref*{lab4.11}}\par
+\subt{05 / Domain services}
+\hyperref[lab5.01]{\makebox[14mm][l]{\hd{5.01}}Prepare DC1 on the identity segment\dotfill\pageref*{lab5.01}}\par
+\hyperref[lab5.02]{\makebox[14mm][l]{\hd{5.02}}Create the forest once\dotfill\pageref*{lab5.02}}\par
+\hyperref[lab5.03]{\makebox[14mm][l]{\hd{5.03}}Check domain discovery before forwarding\dotfill\pageref*{lab5.03}}\par
+\hyperref[lab5.04]{\makebox[14mm][l]{\hd{5.04}}Forward external DNS through FW1\dotfill\pageref*{lab5.04}}\par
+\hyperref[lab5.05]{\makebox[14mm][l]{\hd{5.05}}Establish the time hierarchy\dotfill\pageref*{lab5.05}}\par
+\hyperref[lab5.06]{\makebox[14mm][l]{\hd{5.06}}Accept the second controller handoff\dotfill\pageref*{lab5.06}}\par
+\hyperref[lab5.07]{\makebox[14mm][l]{\hd{5.07}}Separate users, groups and workstations\dotfill\pageref*{lab5.07}}\par
+\hyperref[lab5.08]{\makebox[14mm][l]{\hd{5.08}}Apply the domain account policy\dotfill\pageref*{lab5.08}}\par
+\hyperref[lab5.09]{\makebox[14mm][l]{\hd{5.09}}Provision the two test identities\dotfill\pageref*{lab5.09}}\par
+\hyperref[lab5.10]{\makebox[14mm][l]{\hd{5.10}}Authorize DHCP and create inactive scopes\dotfill\pageref*{lab5.10}}\par
+\hyperref[lab5.11]{\makebox[14mm][l]{\hd{5.11}}Set exclusions and inherited client options\dotfill\pageref*{lab5.11}}\par
+\hyperref[lab5.12]{\makebox[14mm][l]{\hd{5.12}}Relay discovery across the routed boundary\dotfill\pageref*{lab5.12}}\par
+\hyperref[lab5.13]{\makebox[14mm][l]{\hd{5.13}}Align directory ports on IOS and FW2\dotfill\pageref*{lab5.13}}\par
+\hyperref[lab5.14]{\makebox[14mm][l]{\hd{5.14}}Retire direct public DNS\dotfill\pageref*{lab5.14}}\par
+\hyperref[lab5.15]{\makebox[14mm][l]{\hd{5.15}}Stage computer policy on CLIENT1\dotfill\pageref*{lab5.15}}\par
+\hyperref[lab5.16]{\makebox[14mm][l]{\hd{5.16}}Verify user policies independently\dotfill\pageref*{lab5.16}}\par
+\hyperref[lab5.17]{\makebox[14mm][l]{\hd{5.17}}Prove local file isolation in both directions\dotfill\pageref*{lab5.17}}\par
+\hyperref[lab5.18]{\makebox[14mm][l]{\hd{5.18}}Read the local sign-in sample\dotfill\pageref*{lab5.18}}\par
+\hyperref[lab5.19]{\makebox[14mm][l]{\hd{5.19}}Package the configuration handoff\dotfill\pageref*{lab5.19}}\par
+\endgroup
+\source{\hyperref[steps]{Back to platform and network procedures}\hfill\hyperref[annex]{Appendices}}

@@ -52,7 +52,7 @@ La règle de retour permet à PC1 de répondre au diagnostic lancé depuis le SO
 \source{O4, p. 23–27. Les permissions DNS changent lors du rattachement aux services de domaine, p. \pageref{dns}.}
 \page{04  /  Périmètre}{04.4\quad PHASE 4}{Diagnostic du chemin de secours}
 \lead{Pendant le premier essai, pfSense sélectionne em1 après la désactivation d’em0. Au même moment, PC1 perd l’accès à FW1 et à Internet. L’état du LAGG et le résultat client divergent.}
-\duo{\hd{Côté FW2}\\[4pt]\includegraphics[width=\linewidth]{figures/lagg.png}\\[6pt]Le membre em1 porte l’indication ACTIVE.}{\hd{Côté PC1}\\[4pt]\includegraphics[width=.85\linewidth]{figures/bad.png}}
+\duo{\hd{Côté FW2}\\[4pt]\includegraphics[width=\linewidth]{\evidencepath/lagg.png}\\[6pt]Le membre em1 porte l’indication ACTIVE.}{\hd{Côté PC1}\\[4pt]\includegraphics[width=.85\linewidth]{\evidencepath/bad.png}}
 \leg{em1 est actif, mais PC1 ne reçoit aucune réponse de FW1.}{O4, p. 34.}
 \subt{Localisation de l’interruption}
 La première destination testée, 10.10.0.1, est l’adresse interne de FW1. Son indisponibilité rend peu probable une panne limitée au fournisseur Internet. Le diagnostic a donc porté sur le raccordement de FW2 à CORE-B.
@@ -64,16 +64,16 @@ La remise en service du port côté CORE-B a été coordonnée avec Personne 2. 
 \source{O4, p. 30–39. La route par défaut de CORE-B est également présente dans la table finale, O4, p. 50.}
 \page{04  /  Périmètre}{04.5\quad PHASE 4}{Validation de la liaison de secours}\label{secours}
 \lead{Après réactivation de Gi1/1, les tables MAC et les essais depuis PC1 et le SOC confirment le passage par CORE-B.}
-\subt{La MAC de FW2 est apprise côté CORE-B}
+\diagram{.87}{failover}
 \pair{mac}{macA}
 \leg{À gauche, CORE-B apprend la MAC sur Gi1/1. À droite, CORE-A la voit derrière Po1 dans le VLAN 190.}{O4, p. 39–40.}
-Lorsque em1 est actif, CORE-A doit transmettre les trames destinées à cette MAC par l’interconnexion des cœurs. Cette observation explique pourquoi le basculement de la carte de FW2 ne nécessite pas de transfert du rôle HSRP.
+Le chemin passe par Po1 sans imposer de changement de rôle HSRP.
 \subt{Les échanges aboutissent sur le chemin dégradé}
-\pic{.55}{test}
+\pic{.47}{test}
 \leg{Réponses ICMP et établissement d’une connexion TCP vers le port 443 de 1.1.1.1 depuis PC1.}{O4, p. 41.}
 \tbl{P{37mm}Y}{\hd{Point de mesure}&\hd{Résultat du nouvel essai}\\\midrule
 FW2 vers les cœurs&Cinq réponses sur cinq de chaque adresse réelle de transit.\\
 SOC vers RH&Cinq réponses de PC1 sur cinq requêtes pendant l’essai.\\
 Retour au nominal&em0 redevient actif. Le trafic de PC1 et le diagnostic SOC–RH aboutissent après rétablissement.}
-L’essai valide la disponibilité du chemin secondaire dans ces conditions. Les sondes ont été effectuées par séries. Elles ne mesurent pas la durée exacte de l’interruption ni la conservation d’une session TCP ouverte avant le changement.
+Les séries de sondes ne mesurent ni le délai de reprise ni le maintien des sessions ouvertes.
 \source{O4, p. 39–42. Tableau de routage et état des interfaces dans O4, p. 43–52.}

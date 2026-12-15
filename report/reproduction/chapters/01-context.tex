@@ -1,0 +1,44 @@
+\page{Introduction}{PROJECT FRAMEWORK}{A business network with testable controls}\label{intro}
+\lead{At PayAtlas, an HR employee must be able to reach the domain services and work with HR files without gaining access to Finance data. The network must support legitimate work while preventing unintended paths between departments.}
+The M352 \& M354 project reproduces this situation in a simulated enterprise network built with GNS3. Four departments use separate IPv4 networks. Two Cisco core switches provide routing and gateway redundancy. An internal firewall separates user networks from application, database, identity and SOC services. A perimeter firewall controls the simulated WAN and the DMZ.
+\subt{Central question}
+How can the lab preserve essential HR and Finance services, including when the internal firewall's primary core-facing link is lost, while keeping inter-department access restricted and making the decisions of network controls auditable?
+\subt{Two end-to-end perspectives}
+The first perspective follows traffic from PC1 in HR and PC2 in Finance. It checks gateway reachability, routing, filtering, source translation and return paths. The second perspective follows identity: a client receives its address and DNS settings, locates the domain controllers, applies user and computer policies, and accesses only the files permitted to its group.
+\subt{What this report covers}
+The report covers the internal laboratory phases 0–5 and the assigned Person 1 contribution. It includes technical audit checks that can be supported by the available logs, counters, configuration states and endpoint tests. It does not claim that a complete SOC, a full independent audit engagement or the optional local-LLM workstream has been delivered.
+\note{Evidence rule}{A route proves a next-hop decision; a firewall rule proves a configured policy; a successful TCP connection proves transport to the tested endpoint and port. An application transaction requires an application-level request and response. These are different claims.}
+\source{Project brief, M352 \& M354, pp. 2–3. Final individual scope and evidence interpretation: Person 1 project context, 13 December 2026.}
+
+\page{Introduction}{BUSINESS REQUIREMENTS}{What must remain possible?}
+\lead{The lab uses a deliberately small set of business operations so that the security controls can be tested without introducing a production-scale design.}
+\tbl{P{29mm}YY}{\hd{Business need}&\hd{Failure or security risk}&\hd{Control objective}\\\midrule
+Shared services&An endpoint receives an address but cannot locate the domain.&Verify DHCP options, internal DNS resolution and access to the domain controllers.\\\midrule
+Department isolation&A Finance identity reads or modifies HR files, or a host reaches a prohibited subnet.&Demonstrate one legitimate access and a negative cross-department test.\\\midrule
+Service continuity&FW2 selects its secondary interface, but the remote core port is unavailable.&Verify the selected LAGG member, the MAC path through CORE-B and a live client exchange.\\\midrule
+Perimeter access&Internal source addresses are hidden too early, or return routes are missing.&Preserve source addresses through FW2 and apply source NAT at FW1.\\\midrule
+Accountability&A denied packet or failed login cannot be tied to an originating event.&Correlate client results with Cisco counters, firewall states or Windows security events.}
+\subt{Test endpoints are not interchangeable}
+PC1–PC4 are lightweight VPCS nodes. They are useful for checking addressing, gateway responses, routes and simple packet filtering. CLIENT1 is the Windows domain workstation used for authentication, Group Policy and NTFS tests. A successful VPCS test does not prove that a Windows user can authenticate; a user session on CLIENT1 does not prove Windows domain traffic from the HR or Finance VLAN.
+\subt{M352 and M354 relationship}
+M352 is addressed through network design, segmentation, routing, firewall policy and endpoint hardening. M354 is addressed through a scoped review of whether selected controls meet stated criteria and whether the available evidence supports the conclusion. The review is technical and internal to the project team; it is not an independent assurance opinion.
+\source{Project brief, pp. 2–3. Person 2 build report, pp. 6 and 101. O5, pp. 31 and 40–50.}
+
+\page{Introduction}{RISK AND EVIDENCE MODEL}{How results are qualified}\label{method}
+\lead{The risk review focuses on failure modes that can interrupt a business path, expose data or make a control result difficult to explain. Priority is based on impact and evidence coverage, not on an invented numerical probability.}
+\tbl{P{27mm}YY}{\hd{Asset / risk}&\hd{Control examined}&\hd{Residual exposure}\\\midrule
+Core transit&Po1 member-loss test and FW2 secondary-link test.&Full CORE-A outage, host failure and quantified convergence remain untested.\\\midrule
+Identity&DC1/DC2 replication summary, DNS records, time source and client login.&A successful restore of DC1 and DNS availability during a DC outage are not established.\\\midrule
+Department data&HR/Finance network restrictions and local NTFS positive/negative tests.&Other endpoints and remote SMB share permissions are outside the observed sample.\\\midrule
+Perimeter&FW1 NAT, FW2 source preservation, firewall rules and Cisco ACL counters.&The full WAF-to-WebAPP application path remains unproven.\\\midrule
+Monitoring&Local Cisco and Windows events.&End-to-end SOC collection, alert qualification and analyst response are pending.}
+\subt{Evidence levels used in this report}
+\tbl{P{29mm}YY}{\hd{Status}&\hd{Minimum evidence}&\hd{Example}\\\midrule
+Verified&An observed test meets its criterion for named endpoints and protocol.&PC1 obtains a DHCP lease and resolves through internal DNS.\\\midrule
+Partial validation&Only one layer or a limited failure mode is tested.&FW2 switches to the secondary LAGG member and the tested traffic survives.\\\midrule
+Configured&A parameter or rule is present; the matching service test is absent.&A TCP 80/443 permit to the WAF host.\\\midrule
+Service pending&Network preparation exists, but application or monitoring behavior is not demonstrated.&WAF-to-WebAPP request and SOC alert processing.\\\midrule
+Planned / outside scope&Design placeholder or another operator's responsibility.&VLAN 60 PAW VPCS and Person 2's Deception zone.}
+\subt{Version control and evidence chronology}
+The final state is used when earlier and later screenshots differ. For example, DHCP scopes appear inactive during preparation, then later leases are recorded for PC1 and PC2. Earlier static test addresses ending in .250 must not be confused with later DHCP leases ending in .100. The final domain is \texttt{payatlas.test}; older proposed names and early VLAN/interface plans are not carried forward.
+\source{Method adapted from \textit{PayAtlas Noir}, pp. 7–8 and 59–67. Final status based on O4 and O5.}

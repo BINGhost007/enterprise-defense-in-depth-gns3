@@ -2,18 +2,18 @@
 \lead{J’ai créé la forêt payatlas.test sur DC1 et installé les services AD DS et DNS. Personne 2 a ajouté DC2. Les deux contrôleurs appartiennent au réseau Identity 70 et partagent le nom court de domaine PAYATLAS.}
 \subt{Découverte des services et réplication}
 Les enregistrements SRV permettent aux membres du domaine de localiser les services Active Directory [T4]. Sur DC1, j’ai vérifié leur présence ainsi que les partages SYSVOL et NETLOGON. Le bilan de réplication complète ce contrôle en examinant les échanges entre les deux contrôleurs.
-\duo{\includegraphics[width=\linewidth]{figures/repl.png}}{\textbf{État au moment du relevé}\par\smallskip Le résumé indique zéro échec sur cinq opérations pour chacune des lignes source et destination. Ce résultat concerne la réplication de l’annuaire. Il ne mesure pas la disponibilité des deux DNS pendant une coupure.}
+\duo{\includegraphics[width=\linewidth]{\evidencepath/repl.png}}{\textbf{État au moment du relevé}\par\smallskip Le résumé indique zéro échec sur cinq opérations pour chacune des lignes source et destination. Ce résultat concerne la réplication de l’annuaire. Il ne mesure pas la disponibilité des deux DNS pendant une coupure.}
 \leg{Résumé de réplication relevé sur DC1.}{O5, p. 51.}
 \subt{Architecture horaire}
 Le service NTP de FW1 a été préparé par Personne 2. J’ai configuré la référence horaire de DC1 vers 10.10.0.1. Sur FW2, une règle de l’interface Identity autorise le trafic UDP de DC1 vers le port 123 de FW1.
-\duo{\includegraphics[width=\linewidth]{figures/ntp.png}}{\textbf{Source effectivement utilisée}\par\smallskip Le service de temps Windows indique 10.10.0.1 comme source, une strate de 3 et une synchronisation réussie. DC2 et les postes suivent la hiérarchie du domaine [T5]. La page suivante distingue les deux relevés.}
+\duo{\includegraphics[width=\linewidth]{\evidencepath/ntp.png}}{\textbf{Source effectivement utilisée}\par\smallskip Le service de temps Windows indique 10.10.0.1 comme source, une strate de 3 et une synchronisation réussie. DC2 et les postes suivent la hiérarchie du domaine [T5]. La page suivante distingue les deux relevés.}
 \leg{Source horaire et état de synchronisation de DC1.}{O5, p. 14.}
 Cette référence commune facilite le rapprochement des événements Windows avec les autres traces horodatées. La source amont utilisée par FW1 reste en dehors de la vérification présentée.
 \source{O5, p. 3–10, 14–15 et 51. Guide de phase 5, étape G2.}
 \input{chapitres/domaine}
 \page{05  /  Identité}{05.2\quad PHASE 5}{Organisation des comptes et des stratégies}
 \lead{J’ai séparé les objets utilisateurs des objets ordinateurs dans l’unité d’organisation LAB. Cette structure permet de cibler les restrictions propres aux départements indépendamment du socle appliqué au poste.}
-\duo{\centering\includegraphics[width=.83\linewidth]{figures/ou.png}}{\textbf{Utilisateurs}\par Les branches HR et Finance reçoivent les stratégies des comptes de test correspondants.\par\medskip\textbf{Groupes}\par Les groupes de sécurité portent les droits sur les dossiers métiers.\par\medskip\textbf{Postes}\par La branche Workstations permet d’appliquer une configuration commune aux ordinateurs concernés.}
+\duo{\centering\includegraphics[width=.83\linewidth]{\evidencepath/ou.png}}{\textbf{Utilisateurs}\par Les branches HR et Finance reçoivent les stratégies des comptes de test correspondants.\par\medskip\textbf{Groupes}\par Les groupes de sécurité portent les droits sur les dossiers métiers.\par\medskip\textbf{Postes}\par La branche Workstations permet d’appliquer une configuration commune aux ordinateurs concernés.}
 \leg{Arborescence du domaine sur DC1. Le périmètre Pilot relève de Personne 2.}{O5, p. 12.}
 \subt{Paramètres effectifs du domaine}
 \pic{.72}{pass}
@@ -75,7 +75,7 @@ Le relevé des trois profils confirme les actions par défaut ci-dessus. Une rè
 \source{O5, p. 33–43. La stratégie d’audit de Personne 2 fournit une partie des événements utilisés pour les vérifications.}
 \page{05  /  Identité}{05.6\quad PHASE 5}{Droits effectifs sur les dossiers métiers}
 \lead{J’ai comparé les droits de deux comptes sur le même dossier RH de CLIENT1. En conservant la ressource et le poste, le résultat dépend de l’identité et des groupes auxquels elle appartient.}
-\duo{\hd{Compte RH}\\[3pt]\includegraphics[width=\linewidth]{figures/hr.png}}{\hd{Compte Finance}\\[3pt]\includegraphics[width=\linewidth]{figures/fin.png}}
+\duo{\hd{Compte RH}\\[3pt]\includegraphics[width=\linewidth]{\evidencepath/hr.png}}{\hd{Compte Finance}\\[3pt]\includegraphics[width=\linewidth]{\evidencepath/fin.png}}
 \leg{Accès effectif au dossier RH. Les autorisations de lecture et d’écriture du compte RH disparaissent pour le compte Finance.}{O5, p. 49.}
 \subt{Droits accordés et droits conservés par l’administration}
 Le compte RH peut lire les données et créer des fichiers dans son dossier. La vue des droits effectifs ne lui accorde ni contrôle total, ni modification des permissions, ni prise de possession. Le compte Finance ne dispose pas des droits d’accès au dossier RH. Sur son propre dossier, il retrouve les droits métier attendus.

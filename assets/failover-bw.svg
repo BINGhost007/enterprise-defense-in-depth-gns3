@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1290" height="340" viewBox="0 0 1290 340"><title>PayAtlas | Controlled failover</title><rect width="100%" height="100%" fill="white"/><g font-family="DejaVu Sans, sans-serif">
+<text x="645" y="30" fill="#121212" text-anchor="middle" font-size="21" font-weight="700">TRANSIT 190     /     CONTROLLED SECONDARY PATH</text>
+<path d="M207 171V90H1083V171" stroke="#444444" stroke-width="3" stroke-dasharray="8 6" fill="none"/>
+<text x="645" y="76" fill="#121212" text-anchor="middle" font-size="18" font-weight="400">Primary em0 disabled in the guest</text>
+<path d="M205 204H1085" stroke="#171717" stroke-width="5" stroke-dasharray="none" fill="none"/>
+<g id="node-205-204"><rect x="32.5" y="138.0" width="345" height="132" rx="9" fill="white" stroke="#121212" stroke-width="2"/><rect x="34.5" y="140.0" width="341" height="32" rx="6" fill="#efefef"/>
+<text x="93.5" y="162.0" fill="#171717" text-anchor="middle" font-size="16" font-weight="700">P1</text>
+<text x="254" y="162.0" fill="#444444" text-anchor="middle" font-size="16" font-weight="700">VALIDATED STATE</text>
+<text x="205" y="200" fill="#121212" text-anchor="middle" font-size="21" font-weight="700">CORE-A</text>
+<text x="205" y="227" fill="#121212" text-anchor="middle" font-size="17" font-weight="400">Gateway stayed active</text>
+<text x="205" y="252" fill="#444444" text-anchor="middle" font-size="17" font-weight="400">MAC learned via Po1</text>
+</g>
+<g id="node-645-204"><rect x="472.5" y="138.0" width="345" height="132" rx="9" fill="white" stroke="#121212" stroke-width="2"/><rect x="474.5" y="140.0" width="341" height="32" rx="6" fill="#efefef"/>
+<text x="533.5" y="162.0" fill="#171717" text-anchor="middle" font-size="16" font-weight="700">JOINT</text>
+<text x="694" y="162.0" fill="#444444" text-anchor="middle" font-size="16" font-weight="700">VALIDATED PATH</text>
+<text x="645" y="200" fill="#121212" text-anchor="middle" font-size="21" font-weight="700">CORE-B</text>
+<text x="645" y="227" fill="#121212" text-anchor="middle" font-size="17" font-weight="400">Gi1/1 restored</text>
+<text x="645" y="252" fill="#444444" text-anchor="middle" font-size="17" font-weight="400">MAC learned locally</text>
+</g>
+<g id="node-1085-204"><rect x="912.5" y="138.0" width="345" height="132" rx="9" fill="white" stroke="#121212" stroke-width="2"/><rect x="914.5" y="140.0" width="341" height="32" rx="6" fill="#efefef"/>
+<text x="973.5" y="162.0" fill="#171717" text-anchor="middle" font-size="16" font-weight="700">P1</text>
+<text x="1134" y="162.0" fill="#444444" text-anchor="middle" font-size="16" font-weight="700">VALIDATED PATH</text>
+<text x="1085" y="200" fill="#121212" text-anchor="middle" font-size="21" font-weight="700">FW2</text>
+<text x="1085" y="227" fill="#121212" text-anchor="middle" font-size="17" font-weight="400">em1 selected</text>
+<text x="1085" y="252" fill="#444444" text-anchor="middle" font-size="17" font-weight="400">lagg0 10.10.0.9</text>
+</g>
+<text x="425" y="185" fill="#121212" text-anchor="middle" font-size="18" font-weight="700">Po1</text>
+<text x="865" y="185" fill="#121212" text-anchor="middle" font-size="18" font-weight="700">Gi1/1</text>
+<text x="645" y="317" fill="#121212" text-anchor="middle" font-size="19" font-weight="700">JOINT   /   PC1 reached TCP 443  ·  SOC to HR 5/5 replies  ·  Transition time unmeasured</text></g></svg>

@@ -1,0 +1,18 @@
+% Shared print palette. Diagram and evidence files are selected by the build.
+\ifdefined\PrintEdition
+  \definecolor{ink}{gray}{0.055}
+  \definecolor{sea}{gray}{0.19}
+  \definecolor{slate}{gray}{0.22}
+  \definecolor{mint}{gray}{0.92}
+  \definecolor{pale}{gray}{0.965}
+  \definecolor{line}{gray}{0.47}
+  \definecolor{gold}{gray}{0.12}
+  \definecolor{codebg}{gray}{0.955}
+  \newcommand{\evidencepath}{../generated/gray}
+  \newcommand{\variant}{-bw}
+  \hypersetup{colorlinks=false,pdfborder={0 0 0}}
+\else
+  \newcommand{\evidencepath}{../src/figures}
+  \newcommand{\variant}{}
+\fi
+\newcommand{\diagram}[2]{\par{\centering\includegraphics[width=#1\linewidth]{../generated/#2\variant.pdf}\par}}

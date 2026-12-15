@@ -8,7 +8,9 @@
 *.synctex*
 *.xdv
 *.pdf
-!report/M352-M354-PROJECT.pdf
+!report/M352-M354-*-Color.pdf
+!report/M352-M354-*-BW.pdf
+report/generated/
 # Private environment and infrastructure exports
 .env*
 *.pem
@@ -39,13 +41,3 @@ raw/
 .idea/
 __pycache__/
 *~
-
-# Local archives and PDF build artifacts
-*.tar.gz
-*.tgz
-*.7z
-*.rar
-*.bbl
-*.blg
-*.lof
-*.lot

@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="1140" viewBox="0 0 1300 1140"><title>PayAtlas | Logical topology and service coverage</title><rect width="100%" height="100%" fill="white"/><g font-family="DejaVu Sans, sans-serif">
+<text x="650" y="25" fill="#121212" text-anchor="middle" font-size="21" font-weight="700">PAYATLAS    /    OWNERSHIP  ·  EVIDENCE STATUS</text>
+<path d="M650 120V455 M195 263H1105 M195 455H1105 M758 512V554H1105V646" stroke="#444444" stroke-width="3" stroke-dasharray="none" fill="none"/>
+<path d="M542 512V554H195V646" stroke="#444444" stroke-width="4" stroke-dasharray="3 7" fill="none"/>
+<path d="M602 520V603H440V835" stroke="#171717" stroke-width="5" stroke-dasharray="none" fill="none"/>
+<path d="M698 520V603H860V835" stroke="#444444" stroke-width="4" stroke-dasharray="13 7" fill="none"/>
+<path d="M440 840H860 M440 848H860" stroke="#444444" stroke-width="3" stroke-dasharray="none" fill="none"/>
+<path d="M790 482H911V725H1286V1010H1240" stroke="#444444" stroke-width="3" stroke-dasharray="3 7" fill="none"/>
+<path d="M440 889V942H860V889 M650 942V1002" stroke="#444444" stroke-width="3" stroke-dasharray="none" fill="none"/>
+<g id="node-650-111"><rect x="474.0" y="50.0" width="352" height="122" rx="9" fill="white" stroke="#121212" stroke-width="2"/><rect x="476.0" y="52.0" width="348" height="32" rx="6" fill="#efefef"/>
+<text x="535.0" y="74.0" fill="#171717" text-anchor="middle" font-size="16" font-weight="700">JOINT</text>
+<text x="699" y="74.0" fill="#444444" text-anchor="middle" font-size="16" font-weight="700">VALIDATED</text>
+<text x="650" y="107" fill="#121212" text-anchor="middle" font-size="21" font-weight="700">Simulated WAN</text>
+<text x="650" y="134" fill="#121212" text-anchor="middle" font-size="17" font-weight="400">GNS3 NAT uplink</text>
+<text x="650" y="159" fill="#444444" text-anchor="middle" font-size="17" font-weight="400">Selected outbound traffic</text>
+</g>
+<g id="node-650-263"><rect x="469.0" y="197.0" width="362" height="132" rx="9" fill="white" stroke="#121212" stroke-width="2"/><rect x="471.0" y="199.0" width="358" height="32" rx="6" fill="#efefef"/>
+<text x="530.0" y="221.0" fill="#171717" text-anchor="middle" font-size="16" font-weight="700">JOINT</text>
+<text x="699" y="221.0" fill="#444444" text-anchor="middle" font-size="16" font-weight="700">VALIDATED PATH</text>
+<text x="650" y="259" fill="#121212" text-anchor="middle" font-size="21" font-weight="700">FW1  /  OPNsense</text>
+<text x="650" y="286" fill="#121212" text-anchor="middle" font-size="17" font-weight="400">P1 WAN, DMZ  ·  P2 transit</text>
+<text x="650" y="311" fill="#444444" text-anchor="middle" font-size="17" font-weight="400">Source NAT per network</text>
+</g>
+<g id="node-195-263"><rect x="14.0" y="197.0" width="362" height="132" rx="9" fill="white" stroke="#121212" stroke-width="2"/><rect x="16.0" y="199.0" width="358" height="32" rx="6" fill="#efefef"/>
+<text x="75.0" y="221.0" fill="#171717" text-anchor="middle" font-size="16" font-weight="700">P1</text>
+<text x="244" y="221.0" fill="#444444" text-anchor="middle" font-size="16" font-weight="700">PARTIAL</text>
+<text x="195" y="259" fill="#121212" text-anchor="middle" font-size="21" font-weight="700">DMZ  ·  100</text>
+<text x="195" y="286" fill="#121212" text-anchor="middle" font-size="17" font-weight="400">WAF target 10.10.100.10</text>
+<text x="195" y="311" fill="#444444" text-anchor="middle" font-size="17" font-weight="400">Outside P1: WAF pending</text>
+</g>
+<g id="node-1105-263"><rect x="924.0" y="197.0" width="362" height="132" rx="9" fill="white" stroke="#121212" stroke-width="2"/><rect x="926.0" y="199.0" width="358" height="32" rx="6" fill="#efefef"/>
+<text x="985.0" y="221.0" fill="#171717" text-anchor="middle" font-size="16" font-weight="700">P2</text>
+<text x="1154" y="221.0" fill="#444444" text-anchor="middle" font-size="16" font-weight="700">PARTIAL</text>
+<text x="1105" y="259" fill="#121212" text-anchor="middle" font-size="21" font-weight="700">Deception  ·  110</text>
+<text x="1105" y="286" fill="#121212" text-anchor="middle" font-size="17" font-weight="400">Isolated zone on FW1</text>
+<text x="1105" y="311" fill="#444444" text-anchor="middle" font-size="17" font-weight="400">Cowrie planned  ·  DVWA optional</text>
+</g>
+<g id="node-650-455"><rect x="469.0" y="389.0" width="362" height="132" rx="9" fill="white" stroke="#121212" stroke-width="2"/><rect x="471.0" y="391.0" width="358" height="32" rx="6" fill="#efefef"/>
+<text x="530.0" y="413.0" fill="#171717" text-anchor="middle" font-size="16" font-weight="700">JOINT</text>
+<text x="699" y="413.0" fill="#444444" text-anchor="middle" font-size="16" font-weight="700">VALIDATED PATH</text>
+<text x="650" y="451" fill="#121212" text-anchor="middle" font-size="21" font-weight="700">FW2  /  pfSense</text>
+<text x="650" y="478" fill="#121212" text-anchor="middle" font-size="17" font-weight="400">P1 transit  ·  P2 SOC access</text>
+<text x="650" y="503" fill="#444444" text-anchor="middle" font-size="17" font-weight="400">No outbound NAT</text>
+</g>
+<g id="node-195-455"><rect x="14.0" y="389.0" width="362" height="132" rx="9" fill="white" stroke="#121212" stroke-width="2"/><rect x="16.0" y="391.0" width="358" height="32" rx="6" fill="#efefef"/>
+<text x="75.0" y="413.0" fill="#171717" text-anchor="middle" font-size="16" font-weight="700">JOINT</text>
+<text x="244" y="413.0" fill="#444444" text-anchor="middle" font-size="16" font-weight="700">PARTIAL</text>
+<text x="195" y="451" fill="#121212" text-anchor="middle" font-size="21" font-weight="700">SW-APP-DB  ·  trunk</text>
+<text x="195" y="478" fill="#121212" text-anchor="middle" font-size="17" font-weight="400">P1 APP 10  /  P2 DB 80</text>
+<text x="195" y="503" fill="#444444" text-anchor="middle" font-size="17" font-weight="400">Outside P1: web and SQL pending</text>
+</g>
+<g id="node-1105-455"><rect x="924.0" y="389.0" width="362" height="132" rx="9" fill="white" stroke="#121212" stroke-width="2"/><rect x="926.0" y="391.0" width="358" height="32" rx="6" fill="#efefef"/>
+<text x="985.0" y="413.0" fill="#171717" text-anchor="middle" font-size="16" font-weight="700">JOINT</text>
+<text x="1154" y="413.0" fill="#444444" text-anchor="middle" font-size="16" font-weight="700">VALIDATED</text>
+<text x="1105" y="451" fill="#121212" text-anchor="middle" font-size="21" font-weight="700">Identity  ·  70</text>
+<text x="1105" y="478" fill="#121212" text-anchor="middle" font-size="17" font-weight="400">P1 DC1, DNS, DHCP  /  P2 DC2</text>
+<text x="1105" y="503" fill="#444444" text-anchor="middle" font-size="17" font-weight="400">Replication and leases</text>
+</g>
+<g id="node-195-645"><rect x="14.0" y="579.0" width="362" height="132" rx="9" fill="white" stroke="#121212" stroke-width="2"/><rect x="16.0" y="581.0" width="358" height="32" rx="6" fill="#efefef"/>
+<text x="75.0" y="603.0" fill="#171717" text-anchor="middle" font-size="16" font-weight="700">OUTSIDE</text>
+<text x="244" y="603.0" fill="#444444" text-anchor="middle" font-size="16" font-weight="700">PLANNED CONTROLS</text>
+<text x="195" y="641" fill="#121212" text-anchor="middle" font-size="21" font-weight="700">Administration  ·  60</text>
+<text x="195" y="668" fill="#121212" text-anchor="middle" font-size="17" font-weight="400">PAW AD, Servers and Network</text>
+<text x="195" y="693" fill="#444444" text-anchor="middle" font-size="17" font-weight="400">VPCS demonstration only</text>
+</g>
+<g id="node-1105-645"><rect x="924.0" y="579.0" width="362" height="132" rx="9" fill="white" stroke="#121212" stroke-width="2"/><rect x="926.0" y="581.0" width="358" height="32" rx="6" fill="#efefef"/>
+<text x="985.0" y="603.0" fill="#171717" text-anchor="middle" font-size="16" font-weight="700">P2</text>
+<text x="1154" y="603.0" fill="#444444" text-anchor="middle" font-size="16" font-weight="700">PARTIAL</text>
+<text x="1105" y="641" fill="#121212" text-anchor="middle" font-size="21" font-weight="700">SOC  ·  90</text>
+<text x="1105" y="668" fill="#121212" text-anchor="middle" font-size="17" font-weight="400">Analyst path validated</text>
+<text x="1105" y="693" fill="#444444" text-anchor="middle" font-size="17" font-weight="400">Outside P1: alerts pending</text>
+</g>
+<g id="node-1138-1024"><rect x="1000.5" y="958.0" width="275" height="132" rx="9" fill="white" stroke="#121212" stroke-width="2"/><rect x="1002.5" y="960.0" width="271" height="32" rx="6" fill="#efefef"/>
+<text x="1061.5" y="982.0" fill="#171717" text-anchor="middle" font-size="16" font-weight="700">OUTSIDE</text>
+<text x="1187" y="982.0" fill="#444444" text-anchor="middle" font-size="16" font-weight="700">PLANNED</text>
+<text x="1138" y="1020" fill="#121212" text-anchor="middle" font-size="21" font-weight="700">Infra  ·  99</text>
+<text x="1138" y="1047" fill="#121212" text-anchor="middle" font-size="17" font-weight="400">Management zone</text>
+<text x="1138" y="1072" fill="#444444" text-anchor="middle" font-size="17" font-weight="400">Original plan only</text>
+</g>
+<g id="node-300-840"><rect x="119.0" y="774.0" width="362" height="132" rx="9" fill="white" stroke="#121212" stroke-width="2"/><rect x="121.0" y="776.0" width="358" height="32" rx="6" fill="#efefef"/>
+<text x="180.0" y="798.0" fill="#171717" text-anchor="middle" font-size="16" font-weight="700">P1</text>
+<text x="349" y="798.0" fill="#444444" text-anchor="middle" font-size="16" font-weight="700">VALIDATED STATE</text>
+<text x="300" y="836" fill="#121212" text-anchor="middle" font-size="21" font-weight="700">CORE-A</text>
+<text x="300" y="863" fill="#121212" text-anchor="middle" font-size="17" font-weight="400">L2 + HSRP active  ·  110</text>
+<text x="300" y="888" fill="#444444" text-anchor="middle" font-size="17" font-weight="400">Gi1/1 to FW2 em0</text>
+</g>
+<g id="node-1000-840"><rect x="819.0" y="774.0" width="362" height="132" rx="9" fill="white" stroke="#121212" stroke-width="2"/><rect x="821.0" y="776.0" width="358" height="32" rx="6" fill="#efefef"/>
+<text x="880.0" y="798.0" fill="#171717" text-anchor="middle" font-size="16" font-weight="700">JOINT</text>
+<text x="1049" y="798.0" fill="#444444" text-anchor="middle" font-size="16" font-weight="700">VALIDATED STATE</text>
+<text x="1000" y="836" fill="#121212" text-anchor="middle" font-size="21" font-weight="700">CORE-B</text>
+<text x="1000" y="863" fill="#121212" text-anchor="middle" font-size="17" font-weight="400">P1 L2  /  P2 standby  ·  100</text>
+<text x="1000" y="888" fill="#444444" text-anchor="middle" font-size="17" font-weight="400">Gi1/1 to FW2 em1</text>
+</g>
+<text x="650" y="819" fill="#121212" text-anchor="middle" font-size="18" font-weight="700">Po1  /  LACP  ·  P1</text>
+<text x="650" y="874" fill="#121212" text-anchor="middle" font-size="17" font-weight="400">Gi0/0 + Gi1/2</text>
+<text x="840" y="363" fill="#121212" text-anchor="middle" font-size="18" font-weight="700">10.10.0.0/30</text>
+<text x="650" y="659" fill="#121212" text-anchor="middle" font-size="19" font-weight="700">VLAN 190  ·  10.10.0.8/29</text>
+<text x="650" y="690" fill="#121212" text-anchor="middle" font-size="18" font-weight="400">em0 primary   /   em1 standby</text>
+<g id="node-650-1024"><rect x="315.0" y="958.0" width="670" height="132" rx="9" fill="white" stroke="#121212" stroke-width="2"/><rect x="317.0" y="960.0" width="666" height="32" rx="6" fill="#efefef"/>
+<text x="376.0" y="982.0" fill="#171717" text-anchor="middle" font-size="16" font-weight="700">P2</text>
+<text x="699" y="982.0" fill="#444444" text-anchor="middle" font-size="16" font-weight="700">VALIDATED PATHS</text>
+<text x="650" y="1020" fill="#121212" text-anchor="middle" font-size="21" font-weight="700">Dual-homed access switches</text>
+<text x="650" y="1047" fill="#121212" text-anchor="middle" font-size="17" font-weight="400">RH 20  /  Finance 30  /  Dev and Support 40  /  IT 50</text>
+<text x="650" y="1072" fill="#444444" text-anchor="middle" font-size="17" font-weight="400">PC1                PC2                     PC3                      PC4 + CLIENT1</text>
+</g>
+<text x="650" y="1126" fill="#121212" text-anchor="middle" font-size="18" font-weight="700">Owner at left  ·  Status at right  |  Dashed = backup  ·  Dotted = design only  ·  Double = bundle</text></g></svg>

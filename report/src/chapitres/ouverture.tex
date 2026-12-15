@@ -1,28 +1,26 @@
-\thispagestyle{empty}
+\thispagestyle{empty}\ifdefined\PrintEdition\colorlet{coveraccent}{sea}\else\colorlet{coveraccent}{mint}\fi
 \begin{tikzpicture}[remember picture,overlay]
-\fill[ink] (current page.south west) rectangle (current page.north east);
+\ifdefined\PrintEdition\fill[white]\else\fill[ink]\fi (current page.south west) rectangle (current page.north east);
 \begin{scope}[shift={($(current page.south west)+(0,4.6)$)}]
 \foreach \x/\y in {0/2,1/1,2/0,3/1,4/2,5/1,6/0,7/1,8/2,9/1,10/0,11/1,12/2}{
 \draw[sea!77!white,opacity=.6] (1.9*\x-1,1.45*\y)--++(1.9,1.45)--++(1.9,-1.45)--++(-1.9,-1.45)--cycle;
-\fill[mint] (1.9*\x-1,1.45*\y) circle (2pt);}
-\draw[mint,line width=1.5pt] (-1,2.9)--(2.8,0)--(6.6,2.9)--(10.4,0)--(14.2,2.9)--(18,0)--(21.8,2.9);
-\foreach \x/\y in {2.8/0,6.6/2.9,10.4/0,14.2/2.9,18/0}{\fill[mint] (\x,\y) circle(4pt);}
+\fill[coveraccent] (1.9*\x-1,1.45*\y) circle (2pt);}
+\draw[coveraccent,line width=1.5pt] (-1,2.9)--(2.8,0)--(6.6,2.9)--(10.4,0)--(14.2,2.9)--(18,0)--(21.8,2.9);
+\foreach \x/\y in {2.8/0,6.6/2.9,10.4/0,14.2/2.9,18/0}{\fill[coveraccent] (\x,\y) circle(4pt);}
 \end{scope}\end{tikzpicture}
-\color{white}\textbf{Université Abdelmalek Essaâdi}\hfill GCSE3\quad / \quad 2026–2027\\
-École Nationale des Sciences Appliquées de Tétouan
+\ifdefined\PrintEdition\color{ink}\else\color{white}\fi\textbf{PAYATLAS}\hfill NETWORK ENGINEERING\quad / \quad 2026
 \vspace{32mm}
 
-{\color{mint}\bfseries RAPPORT INDIVIDUEL\quad / \quad PHASES 0 À 5\par}
+{\color{coveraccent}\bfseries RÉFÉRENCE TECHNIQUE\quad / \quad PHASES 0 À 5\par}
 \vspace{3mm}
 {\fontsize{36}{42}\selectfont\bfseries M352 \& M354 PROJECT\par}
 \vspace{5mm}
 {\fontsize{23}{30}\selectfont Conception et sécurisation d’une\\infrastructure d’entreprise sous GNS3\par}
-\vspace{4mm}{\large\color{mint}PayAtlas \quad / \quad Réseau, identités et audit des accès\par}\vspace{10mm}
+\vspace{4mm}{\large\color{coveraccent}PayAtlas \quad / \quad Réseau, identités et audit des accès\par}\vspace{10mm}
 {\large M352\quad Sécurité d’une infrastructure digitale\\[4pt]M354\quad Audit des systèmes d’information et management\par}
-\vfill
-\duo{\textcolor{mint}{Auteur}\\[3pt]\large\textbf{\auteur}}{\raggedleft\textcolor{mint}{Enseignant}\\[3pt]\large\textbf{Pr A. Harchaoui}\par}
+\vfill\textbf{Personne 1}\hfill\ifdefined\PrintEdition Édition monochrome\else Édition couleur\fi
 \clearpage\color{ink}
-\page{Sommaire}{M352 \& M354\quad / \quad RAPPORT INDIVIDUEL}{Sommaire}
+\page{Sommaire}{M352 \& M354\quad / \quad RÉFÉRENCE TECHNIQUE}{Sommaire}
 \newcommand{\entree}[4]{\par\vspace{4mm}\hyperref[#1]{\makebox[11mm][l]{\bfseries #2}\textbf{\large #3}\hfill\pageref*{#1}}\par{\small\color{slate}\hspace{11mm}#4\par}\vspace{1mm}{\color{line}\hrule}}
 \entree{intro}{—}{Introduction générale}{PayAtlas, besoins métiers et méthode de validation}
 \entree{arch}{01}{Architecture et environnement partagé}{Phase 0 · Responsabilités, plateforme, topologie et adressage}

@@ -1,55 +1,51 @@
-# PayAtlas — Enterprise Network Security & Defense in Depth
+# M352 & M354 PROJECT
 
-**Enterprise network security and access control in GNS3** · ENSA Tétouan · GCSE3 · 2026–2027
+**Enterprise network security and access control in GNS3** · PayAtlas lab · 2026
 
-**Yahya DKIOUAK — Person 1** · Collaborative academic project (M352 & M354)
+PayAtlas is a fictional company with four departments sharing an Active Directory domain. This repository documents the individual Person 1 contribution across internal phases 0–5, while identifying Person 2's complementary work and the joint checks needed to establish the final result.
 
-**Status:** Work in progress · Evidence updated 13 December 2026
+## Reports
 
-PayAtlas is a fictional company with four departments sharing an Active Directory domain. I built the core switching layer and worked on routing, firewall policy and identity controls with a second operator. This repository documents my contribution across phases 0–5 and identifies where the results depend on both operators.
+| Edition | Color | Black and white |
+|---|---|---|
+| French professional report · 40 pages | [Read the report](report/M352-M354-FR-Color.pdf) | [Print edition](report/M352-M354-FR-BW.pdf) |
+| English technical reproduction guide · 102 pages | [Open the guide](report/M352-M354-EN-Color.pdf) | [Print edition](report/M352-M354-EN-BW.pdf) |
 
-[Read the French report](report/M352-M354-PROJECT.pdf) · [Explore the test matrix](validation/README.md) · [Review configuration excerpts](configs/README.md)
+Start with the French overview for design decisions and measured results. For a rebuild, use the English procedure index on pages 3–4 and keep a separate copy of the [acceptance checklist](validation/reproduction.md).
 
-![Logical topology of PayAtlas](assets/architecture.svg)
+[Individual contributions](docs/contributions.md) · [Validation matrix](validation/README.md) · [Configuration excerpts](configs/README.md) · [Guide navigation](docs/reproduction-report-plan.md)
 
-[Original GNS3 topology (10 December 2026)](assets/gns3-topology.png) · [Failover retest diagram](assets/failover.svg)
+![PayAtlas logical network architecture and contribution map](assets/architecture.svg)
 
-The logical view simplifies physical links. The original GNS3 capture is historical, not a new live-state inspection.
+[Color architecture SVG](assets/architecture.svg) · [Monochrome architecture SVG](assets/architecture-bw.svg) · [Color failover SVG](assets/failover.svg) · [Monochrome failover SVG](assets/failover-bw.svg)
+
+The diagrams retain the complete logical design. **P1 / P2 / JOINT / OUTSIDE** badges identify responsibility; **Validated / Partial / Planned / Pending** describe project-wide status independently. Pending application or SOC work is not attributed to Person 1.
 
 ## What the tests showed
 
-- **A selected backup link can still drop traffic.** FW2 switched to em1 while the far-end switch port was shut. After the port was restored, MAC learning and client probes confirmed the secondary path. [Failure and retest](docs/architecture.md)
-- **DNS success changed meaning during deployment.** Direct public DNS worked during initial egress checks. After domain rollout, the same path was denied while internal resolvers still returned external answers. [Policy decisions](docs/security.md)
-- **Identity and network location were tested separately.** Two accounts on the same Windows workstation could use their own folders and were denied cross-department access. VPCS clients provided separate network tests. [Evidence index](validation/README.md)
+- **A selected backup link can still drop traffic.** FW2 selected em1 while the far-end CORE-B port was shut. After the port was restored, MAC learning and client probes confirmed the secondary path. Convergence time and preservation of an existing TCP session were not measured. [Failover analysis](docs/architecture.md)
+- **DNS policy changed after domain deployment.** Direct public DNS worked during initial egress checks. After the domain rollout, direct port 53 requests were denied while the internal resolvers continued to return external answers. DoH/DoT coverage is not claimed. [Security policy](docs/security.md)
+- **Identity and network location were tested separately.** HR and Finance identities used their own local folders and were denied cross-department access on CLIENT1. VPCS clients provided separate network tests; this does not establish Windows domain connectivity from every department VLAN. [Evidence index](validation/README.md)
 
 ## Engineering scope
 
-| My work · Person 1 | Person 2 | Joint checks |
+| Person 1 | Person 2 | Joint checks |
 |---|---|---|
-| Both cores at Layer 2, CORE-A SVIs and HSRP, FW2 failover, APP and Identity | Access switching, CORE-B routing, DB and SOC interfaces | Transit, MAC movement and end-to-end reachability |
-| FW1 WAN and DMZ, HR and Finance ACLs, selected return routes and source NAT | FW1 transit and deception, Development and IT policy, remaining NAT | Egress and directional isolation |
-| DC1, forest, DNS, DHCP service, HR and Finance, workstation baseline and NTFS | DC2, NTP service, domain join, audit policies, Development and IT | Replication, time hierarchy and workstation behavior |
-
-## Technology stack
-
-| Layer | Technologies |
-|---|---|
-| Lab | GNS3, Cisco IOSvL2, VPCS, Wireshark |
-| Network | 802.1Q, VTP v2, PVST+, LACP, SVIs, HSRPv2, static routes, ingress ACLs |
-| Firewalls | OPNsense, pfSense, failover LAGG, source NAT, stateful rules |
-| Identity and endpoints | Windows Server, AD DS, DNS, DHCP, NTP, GPO, Windows Firewall, NTFS, PowerShell |
-| Planned or incompletely verified services | WAF, PostgreSQL, Wazuh/SOC, deception, privileged administration |
+| Both core switches at Layer 2, CORE-A SVIs/HSRP, FW2 failover LAGG, APP10 and Identity paths | Access switches, CORE-B Layer 3, DB80 and SOC interfaces | Transit reachability, MAC movement and selected failover checks |
+| FW1 WAN/DMZ, FW2 transit-side work, selected routes/NAT, HR and Finance ACLs | FW1 transit/Deception, remaining routes/NAT, Dev/IT policy | Egress, directional isolation and secondary-path retest |
+| DC1, forest/DNS, HR/Finance identities, DHCP scopes 20/30, workstation baseline, HR/Finance GPO/NTFS and DC1 exports | DC2, FW1 NTP service, domain join, audit policies and Dev/IT identity work | Replication, time hierarchy and selected workstation behavior |
 
 ## Repository guide
 
 | Resource | Purpose |
 |---|---|
-| [Individual contributions](docs/contributions.md) | Personal responsibilities, shared results and scope boundaries |
-| [Roadmap](docs/roadmap.md) | Remaining validation and future implementation |
+| [Build all editions](report/README.md) | Shared LaTeX resources, evidence and SVG rendering |
 | [Phase notes](docs/phases.md) | Implementation decisions and ownership by phase |
 | [IP plan](docs/addressing.md) | Subnets, transit peers, gateways and DHCP |
-| [Architecture](docs/architecture.md) | Forwarding paths and failover analysis |
+| [Architecture](docs/architecture.md) | Forwarding paths, diagram variants and failover analysis |
+| [Contributions](docs/contributions.md) | Person 1, Person 2 and joint work attribution |
 | [Security policy](docs/security.md) | Enforcement points and outstanding risks |
-| [Report source](report/src/README.md) | Modular XeLaTeX project, TikZ and cropped evidence |
+| [Validation matrix](validation/README.md) | Observed tests and limitations |
+| [Configuration excerpts](configs/README.md) | Sanitized, selected configuration fragments |
 
-**Scope boundary.** Automatic virtual carrier-loss detection remains unresolved; the successful guest-NIC retest does not prove automatic recovery from a remote switch shutdown. Full core loss, application delivery through the WAF, a database transaction, centralized SOC alert handling and disaster recovery remain unverified. The repository contains selected sanitized evidence from the December 2026 lab. It excludes live access details, appliance images, complete configurations, raw conversations and private source documents.
+**Scope boundary.** Full CORE-A outage, application delivery through the WAF, a database transaction, centralized SOC alert handling and disaster recovery remain unverified. The repository contains selected sanitized evidence from the December 2026 lab. It excludes live access details, appliance images, complete private configurations, raw conversations and private source documents.

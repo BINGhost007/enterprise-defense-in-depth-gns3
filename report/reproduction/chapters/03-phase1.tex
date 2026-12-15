@@ -1,0 +1,90 @@
+\page{02 / Core switching}{PHASE 1}{VTP authority and VLAN database}\label{p1}
+\lead{Phase 1 establishes a consistent Layer 2 foundation before any SVI addresses, HSRP groups, routes or firewall services are configured. Person 1 prepared both core switches; Person 2 prepared the access switches.}
+\subt{VTP roles and VLAN scope}
+CORE-A was configured as the VTP v2 server for the project domain. CORE-B was prepared as a VTP v2 client and joined only after its revision was checked. The five project VLANs are 20 (HR), 30 (Finance), 40 (Dev/Support), 50 (IT) and 190 (FW2/core transit). CORE-A was assigned the preferred Spanning Tree root priority; CORE-B uses the secondary priority.
+\tbl{P{29mm}YY}{\hd{Object}&\hd{CORE-A}&\hd{CORE-B}\\\midrule
+VTP role&Server / authoritative VLAN database.&Client; receives the VLAN database.\\\midrule
+VTP version&2.&2.\\\midrule
+Project VLANs&20, 30, 40, 50, 190.&Learned from CORE-A.\\\midrule
+STP priority&24576 for the five VLANs.&28672 for the five VLANs.}
+\subt{Safe synchronization}
+The access uplinks and inter-core second member were kept isolated until the VTP revision and VLAN database were checked. A stale client can propagate an unexpected revision and overwrite the intended database. Resetting a revision is not the same as deleting unrelated VLANs; the existing database must be reviewed before any synchronization.
+\begin{lstlisting}
+! Reference excerpt - CORE-A
+hostname CORE-A
+spanning-tree mode pvst
+vtp domain NETBASE
+vtp version 2
+vtp mode server
+vlan 20
+ name HR
+vlan 30
+ name FINANCE
+vlan 40
+ name DEV_SUPPORT
+vlan 50
+ name IT
+vlan 190
+ name FW2_CORE_TRANSIT
+spanning-tree vlan 20,30,40,50,190 priority 24576
+\end{lstlisting}
+\note{Security note}{The VTP password is intentionally omitted from the published report and repository. The exact value is not required to explain the architecture or reproduce the design safely.}
+\source{O1, pp. 6–10. Layer 2 Person 1 runbook v5.4.1, sections 04–08.}
+
+\page{02 / Core switching}{PHASE 1}{802.1Q trunks and Spanning Tree}
+\lead{The core-to-access trunks carry only the VLANs needed by the connected department. The inter-core Port-channel carries all four department VLANs plus transit VLAN 190.}
+\subt{Department uplinks}
+The core port mapping used in the final IOSvL2 topology is Gi0/1 for HR, Gi0/2 for Finance, Gi0/3 for Dev/Support and Gi1/0 for IT. Each department trunk uses 802.1Q, native VLAN 1, a restricted allowed list and disabled DTP negotiation. The corresponding access-switch port configuration is Person 2's responsibility.
+\pic{.87}{trunk}
+\leg{CORE-A trunk state and allowed VLANs. The four physical ports serve access switches; Po1 is the inter-core trunk.}{O1, p. 10.}
+\subt{Root bridge selection}
+Spanning Tree prevents Layer 2 loops when access switches have dual uplinks. CORE-A was made the preferred root for VLANs 20, 30, 40, 50 and 190; CORE-B is the secondary root. The role is verified per VLAN rather than inferred from the priority command alone.
+\pic{.72}{root}
+\leg{CORE-A is the root bridge for the observed VLAN 20 instance.}{O1, p. 11.}
+\subt{Operational checks}
+Use \texttt{show interfaces trunk} to confirm encapsulation, native VLAN and allowed VLANs; \texttt{show spanning-tree vlan 20} to inspect the root and port roles; and \texttt{show vlan brief} to verify VLAN membership. A VLAN present in the local database can still be absent from a trunk's allowed list.
+
+\page{02 / Core switching}{PHASE 1}{LACP Port-channel 1 and member loss}
+\lead{The two inter-core physical links are combined into one logical Layer 2 path. LACP negotiates the bundle; Spanning Tree sees Po1 as one logical link rather than two independent parallel paths.}
+\subt{Configuration intent}
+Po1 uses Gi0/0 and Gi1/2 on both cores, with LACP active mode. The port-channel and members share the same 802.1Q trunk settings, native VLAN and allowed list. The second cable is activated only after the first member forms a healthy bundle.
+\begin{lstlisting}
+! Reference excerpt - both cores
+interface Port-channel1
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 1
+ switchport trunk allowed vlan 1,20,30,40,50,190
+ switchport nonegotiate
+!
+interface GigabitEthernet0/0
+ channel-group 1 mode active
+!
+interface GigabitEthernet1/2
+ channel-group 1 mode active
+\end{lstlisting}
+\subt{Observed member-loss test}
+\pic{.79}{po}
+\leg{Po1 is in service with both member interfaces bundled. The two \texttt{(P)} flags indicate active participation.}{O1, p. 10.}
+\pic{.79}{down}
+\leg{After Gi0/0 is shut for the test, Gi1/2 remains bundled and Po1 stays up.}{O1, p. 18.}
+\tbl{P{32mm}P{23mm}Y}{\hd{Observation}&\hd{Po1 state}&\hd{Interpretation}\\\midrule
+Both members present&SU&Layer 2 port-channel is in use.\\\midrule
+Gi0/0 down&SU&Logical path remains available through Gi1/2.\\\midrule
+Links restored&SU&Both members return to the bundle.}
+\note{Evidence limit}{The status output proves that the bundle remained operational with one member. It does not measure residual throughput, exact packet loss or application-session continuity. The final healthy state is also recorded in O5, pp. 51–52.}
+
+\page{02 / Core switching}{PHASE 1}{Packet-level check during link loss}
+\lead{The port-channel state is a control-plane indicator. To add a data-plane observation, ARP broadcasts from PC1 were examined while one member of Po1 was unavailable.}
+\subt{Distinguishing test traffic}
+PC1 in VLAN 20 used distinct ARP target addresses during the successive checks. This makes the individual packet series easier to distinguish in the capture. The relevant fields identify ARP as the protocol and show the requested IPv4 address. The capture is not an application transaction and does not require the target to reply.
+\pic{.88}{arp1}
+\leg{First series of ARP requests for 10.10.20.249.}{O1, p. 21.}
+\pic{.88}{arp2}
+\leg{Further requests for .248 and .247 distinguish the next series.}{O1, p. 22.}
+\subt{Interpretation}
+The packet traces show that broadcasts from the observed VLAN were carried while the surviving member was in use. Combined with Po1 remaining in the SU state, this supports the conclusion that the inter-core Layer 2 path remained available for the tested traffic.
+\note{Narrow conclusion}{The evidence concerns ARP broadcast transport in VLAN 20. It does not prove that an ARP target responded, that every VLAN was unaffected, or that a business application remained available.}
+\source{O1, pp. 17–22. Packet captures are read together with the documented test sequence and port-channel state.}
+
+\input{procedures/p1}

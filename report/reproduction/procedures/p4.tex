@@ -1,0 +1,222 @@
+\page{Perimeter  /  Reproduction}{PHASE 4    \quad / \quad    PROCEDURE 4.01}{Assign the perimeter interfaces}\label{lab4.01}
+\lead{A working DHCP lease on the external port can mask a reversed pair of internal interfaces. Map the virtual adapters by their MAC addresses before assigning any policy.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Connect through the appliance console. Have P2 confirm the inter-firewall cable and deception segment. Save a private configuration export before changing assignments.\\\midrule \hd{Apply}&In Interfaces, Assignments, bind each adapter below. Use DHCP on WAN and static IPv4 internally. Do not set an upstream gateway on the DMZ or deception interface.\\\midrule \hd{Inspect}&Compare the leased WAN network with every lab prefix. If GNS3 provides a private upstream, review the WAN private-network filter for that isolated link only. Retain default inbound denial.}
+\subt{OPNsense assignments and console checks}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+em3   WAN          DHCP from isolated NAT node
+em1   DMZ          10.10.100.1/24
+em0   TRANSIT      10.10.0.1/30
+em2   DECEPTION    10.10.110.1/24
+# Read-only console checks
+ifconfig -a
+netstat -rn -f inet
+arp -an
+\end{lstlisting}
+\subt{Acceptance check}
+Require distinct connected prefixes and a DHCP default route. A route to the WAF subnet establishes the gateway side only. Leave the service check pending until its owner supplies a listener.
+\note{If the check fails}{If an adapter shows carrier but no neighbor, compare the local MAC against the GNS3 link endpoint. Fix the assignment from console before editing pass rules.}
+\source{O4, pp. 7–12; P1 WAN and DMZ, P2 transit and deception \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Perimeter  /  Reproduction}{PHASE 4    \quad / \quad    PROCEDURE 4.02}{Install return routes through FW2}\label{lab4.02}
+\lead{The Internet default cannot deliver a translated reply back to an HR workstation. Once FW1 reverses the translation, it needs a route to the original client prefix through FW2.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Confirm 10.10.0.2 is on the same /30 as the transit port. On FW2 verify the default points to .1 and the downstream routes still use the intended core path.\\\midrule \hd{Apply}&Create a non-default IPv4 gateway on FW1 TRANSIT for .2. Add each /24 separately under static routes. P1 supplies the first row of networks and P2 coordinates the second.\\\midrule \hd{Inspect}&Consult the live routing table after applying changes. Compare lookups for an endpoint in each ownership group and one connected DMZ host. A saved but inactive entry cannot carry replies.}
+\subt{Route inventory on FW1}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+Gateway on TRANSIT = 10.10.0.2
+P1   10.10.{10,20,30,70}.0/24   (expand individually)
+P2   10.10.{40,50,80,90}.0/24
+# FW1 shell
+route -n get 10.10.20.250
+route -n get 10.10.90.20
+route -n get 10.10.100.10
+route -n get default
+\end{lstlisting}
+\subt{Acceptance check}
+All eight routed destinations should use the transit peer. The WAF address should resolve directly through the DMZ. The default must continue to use WAN.
+\note{If the check fails}{If every internal lookup falls to WAN, inspect gateway state and the installed routes. If only one fails, compare its prefix length with the connected network list.}
+\source{O4, pp. 7–12 and 43–52; coordinated routing \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Perimeter  /  Reproduction}{PHASE 4    \quad / \quad    PROCEDURE 4.03}{Keep source translation at the WAN edge}\label{lab4.03}
+\lead{FW2 must preserve source addresses so that FW1 can distinguish department traffic from controller traffic. Translating both hops would collapse those sources into the transit address.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Export any existing outbound translation list privately. Confirm which rules were generated automatically and whether switching to manual mode would remove a required mapping.\\\midrule \hd{Apply}&On FW1 select manual outbound NAT. Add WAN mappings for the eight routed /24 networks. Use the interface address as translation target. Disable outbound source translation on FW2 for this design.\\\midrule \hd{Inspect}&Generate a permitted web connection from a department client. Compare the inside tuple on both transit links to the WAN state. Use a fresh session after each edit.}
+\subt{Outbound NAT worksheet and state inspection}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+Interface    WAN                  Family       IPv4
+Protocol     any                  Destination  any
+Source       one routed /24       Translation  WAN address
+P1           10 / 20 / 30 / 70   third octets under 10.10
+P2           40 / 50 / 80 / 90
+# Inspect locally on each firewall
+pfctl -sn
+pfctl -ss
+\end{lstlisting}
+\subt{Acceptance check}
+Expect the same client source until WAN egress. Confirm the reverse state and an application response for the tested client. Eight configured entries do not establish eight successful tests.
+\note{If the check fails}{If the source already equals the FW2 peer, inspect its outbound rules. If only one subnet fails, match that prefix against both the FW1 route and translation lists.}
+\source{O4, pp. 7–12 and 23–24 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Perimeter  /  Reproduction}{PHASE 4    \quad / \quad    PROCEDURE 4.04}{Define the external destination boundary}\label{lab4.04}
+\lead{An Internet rule with an unrestricted destination would also match private services. Both firewalls need equivalent destination exclusions, even if their local alias names differ.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Collect the upstream simulation prefix privately and compare it with the list below. Include other lab ranges used on this installation. Retain department source groups separately.\\\midrule \hd{Apply}&Create a networks alias on both platforms, expand the listed CIDRs as separate entries and apply. Place approved internal exceptions above a logged block to this alias.\\\midrule \hd{Inspect}&For each later public permit, check destination inversion and leave the source positive. Compare the resolved tables on each firewall. Record changes whenever a new lab segment is added.}
+\subt{Minimum exclusion set for this lab}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+NON_INTERNET_V4  (logical name)
+10.0.0.0/8        172.16.0.0/12    192.168.0.0/16
+100.64.0.0/10     169.254.0.0/16   127.0.0.0/8
+0.0.0.0/8         224.0.0.0/4      240.0.0.0/4
+198.18.0.0/15     192.0.2.0/24     198.51.100.0/24
+203.0.113.0/24    plus local simulation prefixes
+# Use the platform's actual table name
+pfctl -s Tables
+\end{lstlisting}
+\subt{Acceptance check}
+An HR request to a private, unapproved host must never match the general HTTPS rule. Verify the decision at the first enforcing device and retain a public positive control.
+\note{If the check fails}{If the private destination is accepted, inspect earlier floating or interface passes and previously opened states. Repeat with a new flow before changing the alias membership.}
+\source{Phase 4 P1 guide, p. 4; O4, pp. 12–18 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Perimeter  /  Reproduction}{PHASE 4    \quad / \quad    PROCEDURE 4.05}{Order FW2 rules for department traffic}\label{lab4.05}
+\lead{Traffic from the core arrives on the logical transit interface. Rules on the individual failover adapters cannot substitute for the rule set on the assigned logical interface.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Confirm that the interface owns 10.10.0.9 and that both cores can reach it. Define HR and Finance as /24 sources. Agree on P2 exceptions before introducing a common block.\\\midrule \hd{Apply}&Add specific service passes using the destinations below. For the final build use the controller ports in Phase 5. Keep future monitoring entries distinct from established service results.\\\midrule \hd{Inspect}&Apply and open a new client session. In the firewall log filter on the original address and intended destination. Check the first matching rule and the state table.}
+\subt{pfSense TRANSIT policy, top to bottom}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+HR + FIN -> DC1, DC2       directory ports (Phase 5)
+         -> 10.10.10.10    TCP 80,443   WebAPP
+         -> 10.10.100.10   TCP 80,443   WAF
+         -> 10.10.0.1      ICMP echo    diagnostic
+         -> 10.10.90.10    TCP 1514,1515 future collector
+BLOCK + log -> NON_INTERNET_V4
+PASS -> !NON_INTERNET_V4   TCP 80,443 / ICMP echo
+Phase 4 only               UDP,TCP 53 external
+Default                    deny
+\end{lstlisting}
+\subt{Acceptance check}
+Public HTTPS should pass after private exclusions. The application entries require an independent listener check. Missing traffic on FW2 may be the correct result of an earlier Cisco denial.
+\note{If the check fails}{If permitted traffic hits the private block, verify destination masks, rule direction and the protocol on the preceding exception. Never move the public rule above the block.}
+\source{Phase 4 P1 guide, p. 4; O4, pp. 12–18 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Perimeter  /  Reproduction}{PHASE 4    \quad / \quad    PROCEDURE 4.06}{Constrain the firewall management path}\label{lab4.06}
+\lead{Management traffic to FW1 terminates on a private destination. It needs an explicit exception before the exclusion block. Keep the analyst endpoint under P2 ownership throughout this check.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Retain console access. Confirm the analyst source with P2 and the local management listener on each appliance. Do not publish private login details or expose a WAN administration rule.\\\midrule \hd{Apply}&On FW2 evaluate the analyst exception on its actual ingress. On FW1 place the single-host HTTPS pass above the transit block. Keep department web access to the WAF separate.\\\midrule \hd{Inspect}&Ask P2 to start a new session and inspect the two matching decisions. Repeat from an unauthorized department source with an agreed test connection. Preserve only redacted rule evidence.}
+\subt{Transit decisions for a new management connection}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+Analyst         10.10.90.20/32   (P2)
+FW2 local       10.10.0.9        TCP 443
+FW1 transit     10.10.0.1        TCP 443
+FW1 TRANSIT order
+  1 analyst -> local HTTPS, approved service exceptions
+  2 HR/FIN -> WAF web, approved gateway diagnostics
+  3 log and block excluded destinations
+  4 public permits by department and phase
+  5 default deny
+\end{lstlisting}
+\subt{Acceptance check}
+The authorized connection should reach the intended listener. An unauthorized client should be stopped. A configured pass alone leaves successful administration unverified.
+\note{If the check fails}{If redirect or TLS negotiation fails after a pass, check listener bindings and certificate trust separately. If there is no packet, inspect the SOC source ACL with P2.}
+\source{O4, pp. 12–18; Phase 4 P1 guide, p. 4 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Perimeter  /  Reproduction}{PHASE 4    \quad / \quad    PROCEDURE 4.07}{Trace the planned application chain}\label{lab4.07}
+\lead{The WAF, application and database form three separate trust boundaries. A client connection to the WAF and the proxy connection to the application have different source addresses and independent states.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Obtain the service owner's agreement before testing. Confirm the intended hosts, ports and gateways. If the backend is absent, record a rule review and leave application acceptance open.\\\midrule \hd{Apply}&Limit FW1 DMZ to gateway diagnostics and the specified application connection. On FW2 add the same proxy tuple on FW1\_TRANSIT. Put the database exception on APP ingress.\\\midrule \hd{Inspect}&Check each state from its initiator. Confirm that FW2 retains the proxy source and that APP replies return through FW2. Avoid adding a broad reverse rule for established flows.}
+\subt{Ingress worksheet for separate connections}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+FW1 DMZ
+  10.10.100.10 -> 10.10.100.1   ICMP echo
+  10.10.100.10 -> 10.10.10.10   TCP 80,443
+FW2 FW1_TRANSIT
+  10.10.0.1    -> 10.10.0.2     ICMP echo
+  10.10.100.10 -> 10.10.10.10   TCP 80,443
+FW2 APP
+  10.10.10.10  -> 10.10.80.10   TCP 5432
+Other new DMZ-to-inside flows   deny
+\end{lstlisting}
+\subt{Acceptance check}
+Require a response from each actual listener and an application-level transaction before claiming service availability. This evidence set supports policy intent only for the full chain.
+\note{If the check fails}{No SYN at the next boundary points to a path or policy issue. A returned reset indicates a reachable rejecting endpoint or active rejection. Check the server locally before widening permissions.}
+\source{Phase 4 P1 guide, p. 4; policy design only \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Perimeter  /  Reproduction}{PHASE 4    \quad / \quad    PROCEDURE 4.08}{Bind the department ACLs to both cores}\label{lab4.08}
+\lead{The core can route directly between user SVIs. A firewall rule downstream cannot prevent a local HR-to-Finance connection. Place the first control at the source SVI.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Save the previous inbound bindings. Assemble both complete named ACLs before applying either one. Use the Phase 5 service exceptions if building directly to the final state.\\\midrule \hd{Apply}&P1 applies the bindings on CORE-A and coordinates the same policy on CORE-B with P2. Preserve HSRPv2 and DHCP before the private denies. Compare both lists by sequence.\\\midrule \hd{Inspect}&Read the inbound ACL name on each SVI. Check HSRP state immediately afterwards and confirm that election traffic increments its own counter. Test both department directions.}
+\subt{IOS attachment sequence after loading complete lists}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+configure terminal
+ interface Vlan20
+  ip access-group HR_INGRESS in
+ interface Vlan30
+  ip access-group FINANCE_INGRESS in
+end
+show ip interface Vlan20
+show ip interface Vlan30
+show standby brief
+show ip access-lists HR_INGRESS
+show ip access-lists FINANCE_INGRESS
+\end{lstlisting}
+\subt{Acceptance check}
+A valid gateway response and a denied lateral flow must coexist. Require a matching counter delta on the forwarding core. A mirrored configuration alone does not exercise the standby path.
+\note{If the check fails}{If peers become active simultaneously, check UDP 1985 to the HSRPv2 multicast group before changing priority. Restore the previous complete ACL from console if necessary.}
+\source{O4, pp. 12–18; O5, pp. 21–25 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Perimeter  /  Reproduction}{PHASE 4    \quad / \quad    PROCEDURE 4.09}{Read the ACL as a packet decision}\label{lab4.09}
+\lead{A TCP return exception with the established keyword checks flags. It does not maintain firewall state. Keep that exception restricted to its intended destination and retain the private denies below it.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Use the S04 sequence map to review the two departments. Substitute the Finance source prefix and local gateway only where appropriate. Controller, WAF and collector targets remain fixed.\\\midrule \hd{Apply}&Review control traffic first, then destination-specific passes. Translate each excluded prefix to its IOS wildcard mask. Use the final DNS restrictions in Phase 5 before accepting the build.\\\midrule \hd{Inspect}&Record counters immediately before and after one controlled request. Check which ACE changed and whether its destination was the intended one. A historical total cannot identify the last probe.}
+\subt{Sequence ranges from HR\_INGRESS}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+100        HSRPv2 multicast
+101-104    DHCP and relay exceptions
+300-500    gateway diagnostics
+501-528    DC1 and DC2 services
+700-1000   HTTP and HTTPS to WebAPP and WAF
+1100-1200  future collector
+1300-1400  TCP established and echo reply to SOC
+1500-2700  logged destination exclusions
+2800-2900  web after exclusions
+3000-3100  external DNS at S04 only
+3200-3300  echo request, then logged deny for source subnet
+\end{lstlisting}
+\subt{Acceptance check}
+For HR to Finance the 10/8 denial should precede the generic web permits. For HR to WebAPP the destination-specific permit should be considered first.
+\note{If the check fails}{When an earlier rule shadows an exception, correct sequence order on both peers. Preserve a rollback copy. Check the active device before interpreting zero counters.}
+\source{O5, pp. 21–25; S04 snapshot before DNS restriction \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Perimeter  /  Reproduction}{PHASE 4    \quad / \quad    PROCEDURE 4.10}{Correlate the positive and negative controls}\label{lab4.10}
+\lead{An unresponsive destination is a weak isolation test. Pair each denial with an allowed request from the same client and a counter or log from the device that made the decision.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Use a live peer supplied by the other department. Confirm the local address, mask and virtual gateway. Determine whether the active test profile is Phase 4 or the restricted domain profile.\\\midrule \hd{Apply}&Start with the virtual gateway, then a public reachability control. Test lateral traffic without changing the client address. Repeat in the opposite direction. Keep the endpoint and time of each attempt.\\\midrule \hd{Inspect}&Compare the ingress ACL delta with FW2 and FW1 logs. If IOS denies the request, downstream silence is expected. If IOS permits it, identify the next observed interface.}
+\subt{Department test worksheet}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+# HR VPCS, using a live Finance peer
+show ip
+ping 10.10.20.1
+ping 1.1.1.1
+ping <finance-peer>
+# Active IOS core
+show ip access-lists HR_INGRESS
+show standby brief
+# Reverse from Finance and compare FINANCE_INGRESS
+\end{lstlisting}
+\subt{Acceptance check}
+O4 records allowed traffic and blocked flows on the tested paths. Repeat the DNS cases separately after the domain cutover. Success with public resolvers is then a regression.
+\note{If the check fails}{If both positive and negative controls time out, pause the isolation verdict. Check the access VLAN and ARP for the VIP before reviewing any deny counter.}
+\source{O4, pp. 23–27; O5, pp. 45–47 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Perimeter  /  Reproduction}{PHASE 4    \quad / \quad    PROCEDURE 4.11}{Exercise and restore the standby member}\label{lab4.11}
+\lead{The first attempt selected em1 locally but the remote CORE-B interface was administratively down. That observation isolates a link dependency that a local failover indication cannot prove.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Agree a recovery window with P2. Verify both members, the CORE-B default route and the remote port before starting. Record a successful PC1 connection and SOC return-path control.\\\midrule \hd{Apply}&Use the local FW2 console to suspend em0 only. Confirm em1 selection and repeat with fresh traffic. P2 restores Gi1/1 if administratively disabled. Bring em0 back even if a test fails.\\\midrule \hd{Inspect}&Correlate member flags with the switch MAC table and the kernel route. Repeat the same probes after restoration. Record which interface is actually active instead of assuming automatic reversion.}
+\subt{Controlled lab window with out-of-band console}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+# CORE-B, P2
+show interfaces GigabitEthernet1/1
+show mac address-table vlan 190
+show ip route 0.0.0.0
+# FW2, P1
+ifconfig lagg0
+ifconfig em0 down
+ifconfig lagg0
+# Repeat agreed PC1 and SOC checks now
+ifconfig em0 up
+ifconfig lagg0
+\end{lstlisting}
+\subt{Acceptance check}
+The corrected trial carried ICMP and TCP 443 from PC1 and five replies from PC1 to the SOC probe. The exercise covers a member interruption. Complete core loss remains untested.
+\note{If the check fails}{If em1 is selected without traffic, restore em0 first. Compare Gi1/1 state, transit VLAN carriage and learned MAC location on CORE-B before retrying.}
+\source{O4, pp. 30–39 and 50; shared test with P2 \quad / \quad \hyperref[steps]{Procedure index}}
+

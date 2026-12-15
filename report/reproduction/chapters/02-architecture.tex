@@ -1,0 +1,78 @@
+\page{01 / Architecture}{PHASE 0}{Responsibility and collaboration}\label{arch}
+\lead{The implementation was split by equipment and function. Person 1 owned the two core switches, the HR/Finance security path and the DC1-side identity work. Person 2 owned the access-switch layer, CORE-B Layer 3, complementary FW2 services and the Dev/IT workstream.}
+\tbl{P{17mm}YY}{\hd{Phase}&\hd{Person 1 contribution}&\hd{Person 2 / joint dependency}\\\midrule
+0 · Platform&Connect the CachyOS client to the remote GNS3 project; participate in topology and cabling preparation.&Hyper-V host and Windows client setup; shared access and topology checks. The records do not attribute every installation step to one operator.\\\midrule
+1 · Layer 2&CORE-A and CORE-B: VTP, VLANs, core trunks, STP and LACP Po1.&Access switches and endpoint ports; coordinated activation and joint acceptance.\\\midrule
+2 · Layer 3&CORE-A SVIs, routing and HSRPv2 priority 110.&CORE-B SVIs and priority 100; joint gateway tests.\\\midrule
+3 · FW2&Core-facing failover LAGG, transit, service routes, APP10 and Identity 70 path, HR/Finance return paths.&DB80, SOC 90, complementary routes and shared firewall GUI operations.\\\midrule
+4 · Security&FW1 WAN/DMZ, FW2 transit and defaults, selected return routes/NAT, HR/Finance ACLs and rules.&FW1 transit/Deception, remaining routes/NAT and Dev/IT policies; joint failover and policy acceptance.\\\midrule
+5 · Identity&DC1, forest/DNS, HR/Finance identities, DHCP scopes 20/30, relay/ACLs, baseline, HR/Finance GPO/NTFS and DC1 exports.&DC2, NTP service on FW1, domain join, audit GPOs and Dev/IT users/scopes/permissions. Replication and integrated tests are joint.}
+\subt{Responsibility is not the same as validation}
+A component appearing in a person's task allocation does not prove every function of that component works. The report therefore distinguishes (1) who configured the object, (2) who supplied a dependency, and (3) which test was actually observed. For shared firewalls and core switches, only one operator edits the device at a time; the other confirms the handoff and test result.
+\note{Attribution boundary}{Person 2's configurations are included only where they complete a shared path or explain the limits of Person 1's test. They are not presented as Person 1's implementation.}
+\source{Five individual phase guides, role tables on p. 1; O4, pp. 1–2; O5, p. 1; Person 1 context, 13 December 2026.}
+
+\page{01 / Architecture}{PHASE 0.1}{A shared GNS3 environment}
+\lead{The lab runs on one remote GNS3 VM so both operators work on the same project and device state instead of maintaining separate local copies.}
+\begin{center}
+\begin{tikzpicture}[node distance=13mm and 16mm]
+\node[box,minimum width=38mm] (p1) {CachyOS client\\Person 1};
+\node[box,minimum width=38mm,right=of p1] (p2) {Windows client\\Person 2};
+\node[active,minimum width=58mm,below=of $(p1)!0.5!(p2)$] (vpn) {Private Tailscale administration path};
+\node[core,minimum width=68mm,below=of vpn] (vm) {Remote GNS3 VM\\Hyper-V host};
+\node[box,minimum width=68mm,below=of vm] (lab) {Shared lab topology\\Cisco cores · firewalls · servers · clients};
+\draw[go] (p1) -- (vpn);\draw[go] (p2) -- (vpn);\draw[go] (vpn) -- (vm);\draw[go] (vm) -- (lab);
+\end{tikzpicture}
+\end{center}
+\subt{Administration is separate from simulated business traffic}
+Person 1 connected the CachyOS client to the private Tailscale network and configured the GNS3 client to use the remote server. This avoids exposing the GNS3 service directly on the Internet. Tailscale is an administrative access path to the lab; it is not part of the simulated PayAtlas department addressing plan and is not used as a business-data transit network.
+\subt{Shared-state check}
+The decisive collaboration check was opening the remotely created project from the Windows client. This reduces the risk that each operator configures a different local copy. Device configuration, screenshots and phase notes must be saved against the same project state before a shared checkpoint is declared complete.
+\subt{Platform-level limitation}
+The GNS3 VM and its physical host remain a common dependency. A host outage interrupts the entire simulation, even if the internal Cisco and firewall paths are redundant. The tests in this report concern redundancy inside the virtual lab, not high availability of the host platform.
+\source{O0, pp. 1–15. The private administration network is intentionally excluded from the enterprise IPv4 plan.}
+
+\page{01 / Architecture}{PHASE 0.2}{Consolidated logical architecture}
+\lead{The gateway location determines which security control sees a packet. Department gateways reside on the Cisco cores; service networks connect through FW2; FW1 controls the simulated WAN and the DMZ.}
+\diagram{.88}{architecture}
+\leg{Final logical architecture with the Person 1, Person 2 and joint-work overlay. Responsibility markers are separate from project-wide validation status.}{Consolidated from O0, pp. 57–62; O3, p. 29; O4, pp. 43–52; O5, pp. 1–52.}
+\subt{Why filtering is distributed}
+A packet from HR to Finance can be routed locally by CORE-A and may never cross FW2 or FW1. A packet from HR to DC1 leaves the core through transit VLAN 190 and traverses FW2. Therefore, a perimeter firewall alone cannot isolate departments. Ingress ACLs on the department SVIs enforce local inter-VLAN restrictions; FW2 protects the service networks; FW1 controls DMZ and WAN paths.
+\note{Status distinction}{VLAN 60 and PAW VPCS nodes remain demonstration placeholders. The WAF-to-WebAPP transaction, database transaction and SOC alert pipeline are not established by the network diagram.}
+\source{O0, pp. 57–62; O4, pp. 15–18 and 25–27; O5, pp. 1 and 21–29.}
+
+\page{01 / Architecture}{PHASE 0.3}{Addressing and interface map}
+\lead{Each department and service receives a separate /24. Two smaller subnets are reserved for the inter-firewall and core-to-FW2 transits.}
+\tbl{P{28mm}P{34mm}Y}{\hd{Zone}&\hd{IPv4 network}&\hd{Gateway / relevant endpoints}\\\midrule
+HR · VLAN 20&10.10.20.0/24&HSRP VIP .1; CORE-A .2; CORE-B .3; PC1.\\\midrule
+Finance · VLAN 30&10.10.30.0/24&HSRP VIP .1; CORE-A .2; CORE-B .3; PC2.\\\midrule
+Dev / IT · VLANs 40/50&10.10.40.0/24; 10.10.50.0/24&HSRP VIP .1; CORE-A .2; CORE-B .3; PC3/PC4.\\\midrule
+Application · VLAN 10&10.10.10.0/24&FW2 .1; WebAPP .10.\\\midrule
+Identity · VLAN 70&10.10.70.0/24&FW2 .1; DC1 .10; DC2 .11.\\\midrule
+Database · VLAN 80&10.10.80.0/24&FW2 interface on tagged APP/DB link; DB host .10.\\\midrule
+SOC · VLAN 90&10.10.90.0/24&FW2 .1; analyst workstation .20.\\\midrule
+DMZ / Deception&10.10.100.0/24; 10.10.110.0/24&FW1 .1 on each segment; WAF target .100.10; Deception belongs to Person 2.\\\midrule
+Core–FW2 transit · 190&10.10.0.8/29&FW2 .9; CORE-A .10; CORE-B .11; HSRP .12.\\\midrule
+FW1–FW2 transit&10.10.0.0/30&FW1 .1; FW2 .2.}
+\subt{Do not confuse the two transit networks}
+The /29 connects FW2 to both cores and carries the HSRP virtual next hop. The /30 connects the two firewalls. FW2 uses .9 as its core-facing address and .2 on its FW1-facing interface. The WAF host is 10.10.100.10; 10.10.100.1 is only the DMZ gateway.
+\source{O2, pp. 1–4; O3, pp. 9–19; O4, pp. 16–17 and 43–52; O5, pp. 31 and 51–52.}
+
+\page{01 / Architecture}{PHASE 0.4}{Firewall interface identification}
+\lead{The GNS3 link labels and the guest operating-system interface names are not interchangeable. The final role mapping was taken from the observed interface and routing tables, not from an early runbook's provisional numbering.}
+\tbl{P{18mm}P{27mm}Y}{\hd{Device}&\hd{Guest interface}&\hd{Final role}\\\midrule
+FW1 · OPNsense&em0&Transit to FW2, \texttt{10.10.0.1/30}.\\\midrule
+FW1 · OPNsense&em1&DMZ, \texttt{10.10.100.1/24}.\\\midrule
+FW1 · OPNsense&em2&Deception, \texttt{10.10.110.1/24} (Person 2).\\\midrule
+FW1 · OPNsense&em3&WAN to the GNS3 NAT node.\\\midrule
+FW2 · pfSense&em2&Transit to FW1, \texttt{10.10.0.2/30}.\\\midrule
+FW2 · pfSense&em3 / em4&Identity 70 / SOC 90.\\\midrule
+FW2 · pfSense&em5.10 / em5.80&Tagged APP10 / DB80 subinterfaces.\\\midrule
+FW2 · pfSense&lagg0&Core transit \texttt{10.10.0.9/29}; member NICs mapped to the primary and standby core links.}
+\subt{Why the mapping matters}
+Firewall rules are evaluated on logical interfaces. If a physical NIC is misidentified, an otherwise correct rule may be attached to the wrong zone. The project therefore used MAC-address matching between GNS3 and the guest OS before assigning interfaces. For FW2, the LAGG member mapping was verified separately; the guest NIC names were not inferred from the GNS3 e0/e1 cable labels.
+\subt{Two service segments on one physical trunk}
+APP10 and DB80 share the FW2 parent interface but remain separate 802.1Q logical interfaces. The VLAN tag, not the physical port alone, identifies the destination network. Person 1's validation focused on APP10; Person 2's complementary evidence covers DB80. Neither gateway ping establishes a successful application-to-database transaction.
+\source{O3, pp. 9–19 and 30; O4, pp. 48–49; Person 2 build report, pp. 5 and 39–40.}
+
+\input{procedures/p0}

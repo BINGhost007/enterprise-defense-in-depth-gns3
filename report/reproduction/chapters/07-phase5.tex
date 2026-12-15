@@ -1,0 +1,141 @@
+\page{06 / Identity and endpoints}{PHASE 5}{AD DS, DNS and domain replication}\label{p5}
+\lead{Phase 5 introduces centralized identity and DNS. Person 1 created the forest and configured DC1; Person 2 promoted DC2 as an additional controller in the same domain. The final domain observed in the lab is \texttt{payatlas.test}.}
+\subt{DC1 and the domain services}
+DC1 is hosted in Identity VLAN 70 at 10.10.70.10/24, with FW2 at 10.10.70.1 as its gateway. AD DS provides domain accounts and authentication. DNS hosts the domain zone and the SRV records that allow domain members to discover LDAP and Kerberos services. The SYSVOL and NETLOGON shares are part of the domain-controller readiness check.
+\pic{.78}{dns-dc}
+\leg{A DNS query for \texttt{dc2.payatlas.test} returns the DC2 address.}{O5, p. 15.}
+\subt{DC2 and replication}
+Person 2 promoted DC2 at 10.10.70.11 as an additional writable domain controller and DNS server. The final replication summary recorded zero failures in five operations for each source/destination line. The SYSVOL and NETLOGON shares were also present. This is evidence of replication health at the time of capture; it does not prove service continuity if one controller is unavailable.
+\pic{.75}{repl}
+\leg{Replication summary captured from the domain environment.}{O5, p. 51.}
+\subt{DNS forwarding}
+DC1 resolves internal domain names locally and forwards external lookups through FW1. The two client DNS addresses in DHCP options are DC1 and DC2, not public resolvers. A successful external answer from DC1 does not by itself establish whether the specific query was served from cache or forwarded.
+\source{O5, pp. 3–10 and 15; final replication summary O5, p. 51.}
+
+\page{06 / Identity and endpoints}{PHASE 5}{Time hierarchy and firewall permissions}
+\lead{Consistent time supports Kerberos authentication and allows events from Windows, Cisco and firewalls to be compared. Person 2 prepared the NTP service on FW1; Person 1 configured DC1 to use FW1 as its time source.}
+\subt{Observed time path}
+FW1 at 10.10.0.1 provides the upstream time service. DC1 is configured to use that source; DC2 and domain clients follow the Windows domain time hierarchy. The observed DC1 status identified 10.10.0.1 as the source, reported stratum 3 and showed successful synchronization. The upstream source used by FW1 was not independently validated in this report.
+\pic{.77}{ntp}
+\leg{DC1 time source and synchronization state.}{O5, p. 14.}
+\subt{Firewall path}
+The FW2 transit rules permit the required DC1-to-FW1 time exchange on UDP 123. DNS forwarding also depends on the approved path from DC1 through FW2 and FW1. Person 1's assigned firewall work includes the HR/Finance service permissions; Person 2's assigned work includes FW1 NTP service and Dev/IT rules.
+\subt{Cross-checks}
+The time source should be checked on DC1, DC2 and CLIENT1 separately. A correct DC1 source does not prove that every client has synchronized. Likewise, a firewall rule alone does not establish that the time service is listening and answering.
+\note{Evidence boundary}{The report records the successful DC1 synchronization and the complementary domain time hierarchy. It does not claim a measured clock-drift bound during a prolonged disconnection.}
+\source{O5, pp. 10–15; Person 2 build report, p. 121; Microsoft Windows Time Service reference.}
+
+\page{06 / Identity and endpoints}{PHASE 5}{Organizational units and account policy}
+\lead{The domain structure separates user accounts, security groups and computer objects so that policy scope and resource permissions can be reviewed independently.}
+\pair{ou}{pass}
+\leg{The OU tree and the effective password/lockout policy on DC1.}{O5, pp. 12–13.}
+\tbl{P{44mm}Y}{\hd{Setting}&\hd{Observed value}\\\midrule
+Minimum password length&14 characters.\\\midrule
+Complexity&Enabled.\\\midrule
+Password history&24 remembered passwords.\\\midrule
+Minimum / maximum age&1 day / 42 days.\\\midrule
+Account lockout threshold&10 failed attempts.\\\midrule
+Lockout duration / observation window&15 minutes / 15 minutes.}
+\note{Configuration versus enforcement}{The effective policy values are documented; a controlled real-user lockout exercise was not observed.}
+\source{O5, pp. 12–13 and 33–39. Final domain name and object scope: Person 1 context, 13 December 2026.}
+
+\page{06 / Identity and endpoints}{PHASE 5}{DHCP scopes and relay for HR and Finance}
+\lead{DC1 provides DHCP for the four department VLANs. Person 1 configured the HR and Finance scopes and relay/ACL path; Person 2 configured the Dev and IT scopes. FW1 and FW2 are not DHCP servers for these networks.}
+\tbl{P{29mm}YY}{\hd{Parameter}&\hd{HR · VLAN 20}&\hd{Finance · VLAN 30}\\\midrule
+Dynamic pool&10.10.20.100–199&10.10.30.100–199\\\midrule
+Default gateway&10.10.20.1&10.10.30.1\\\midrule
+DHCP server&10.10.70.10&10.10.70.10\\\midrule
+DNS servers&10.10.70.10 and .11&10.10.70.10 and .11\\\midrule
+DNS suffix&payatlas.test&payatlas.test\\\midrule
+Lease duration&8 hours&8 hours}
+\subt{Relay path}
+DHCP broadcasts from VLAN 20 and VLAN 30 do not cross a router by default. The SVI relay (\texttt{ip helper-address 10.10.70.10}) forwards the request toward DC1. The DHCP server selects the correct scope using the originating subnet information. The relay and the narrow return ACEs were configured on both cores; the firewall path permits the relay exchange to Identity 70.
+\pair{relay}{pc}
+\leg{CORE-A relay configuration and PC1's received network settings.}{O5, pp. 30–31.}
+\subt{Observed leases}
+\pic{.74}{lease}
+\leg{The two active leases associate PC1 with 10.10.20.100 and PC2 with 10.10.30.100.}{O5, p. 31.}
+The earlier inactive-scope screenshot belongs to the preparation stage. The later lease table is the final observed state. The leases do not prove DHCP high availability: DC1 remains the sole DHCP server in this design.
+\source{O5, pp. 16–21 and 30–32.}
+
+\page{06 / Identity and endpoints}{PHASE 5}{Restricting direct public DNS}
+\lead{Before Phase 5, direct public DNS was used to test Internet connectivity. Once domain DNS was available, clients were expected to use DC1 and DC2 for both internal and external name resolution.}
+\begin{center}
+\begin{tikzpicture}[node distance=13mm and 15mm]
+\node[box,minimum width=32mm] (pc) {PC1 / PC2\\HR and Finance};
+\node[active,minimum width=34mm,right=of pc] (dc) {DC1 / DC2\\Internal DNS};
+\node[core,minimum width=32mm,right=of dc] (fw) {FW1\\External forward path};
+\draw[go] (pc) -- node[lab,above]{DNS} (dc);
+\draw[go] (dc) -- node[lab,above]{Forwarding} (fw);
+\end{tikzpicture}
+\end{center}
+\subt{Negative and positive test}
+For the negative test, public resolvers 1.1.1.1 and 8.8.8.8 were assigned temporarily to PC1. Resolution of \texttt{www.iana.org} failed and a separate direct DNS request to 1.1.1.1 on port 53 was refused. PC2 showed the same outcome. The endpoint was then restored to the internal DNS addresses; the name resolved again through the domain DNS service.
+\pic{.98}{dns}
+\leg{Direct public DNS test: resolution fails and the port 53 attempt is refused.}{O5, p. 46.}
+\pic{.86}{ok}
+\leg{After restoring the internal DNS settings, PC1 resolves the external name successfully.}{O5, p. 46.}
+\note{Scope of the restriction}{The evidence covers the tested direct DNS path on port 53. It does not establish a block on every encrypted DNS mechanism, including DNS over HTTPS or DNS over TLS.}
+\source{Baseline Internet DNS: O4, pp. 23–24. Restricted and restored state: O5, pp. 45–47.}
+
+\page{06 / Identity and endpoints}{PHASE 5}{Workstation baseline and user GPOs}
+\lead{The Windows workstation is the platform for testing Group Policy and file authorization. Person 2 performed the domain join; Person 1 checked the secure channel, prepared the workstation baseline and created the HR/Finance user policies.}
+\subt{Workstation baseline}
+The shared computer policy was applied to the workstation scope after the pilot. The documented baseline enables Windows Firewall for the Domain, Private and Public profiles, blocks unsolicited inbound traffic by default and allows outbound traffic. The inactivity lock is configured for 600 seconds. Defender settings are reviewed on the client rather than inferred from the GPO editor alone.
+\subt{Department user policies}
+Person 1 created the HR and Finance user GPOs. The observed policies include screen-saver activation, password protection on resume and a 600-second timeout. The Control Panel restriction was tested in the Finance session and the same restriction is documented for HR.
+\pic{.79}{gpo}
+\leg{The HR session receives the P5-HR-User policy from DC1.}{O5, p. 41.}
+\pic{.98}{block}
+\leg{Opening Control Panel is denied in the Finance session.}{O5, p. 42.}
+\subt{Policy scope matters}
+A GPO is applied according to its user or computer scope and OU link. It does not change VLAN membership and does not replace network ACLs. CLIENT1 is connected to VLAN 50 (IT); an HR or Finance user session on that workstation tests the user's identity policy, not Windows domain connectivity from VLAN 20 or VLAN 30.
+\source{O5, pp. 33–43. Audit-policy GPO ownership belongs to Person 2.}
+
+\page{06 / Identity and endpoints}{PHASE 5}{NTFS permissions and cross-department isolation}
+\lead{The local file demonstration checks whether group membership results in the intended access on the same workstation and resource. The test uses empty or non-business witness files, not real corporate data.}
+\duo{\hd{HR account}\\[3pt]\includegraphics[width=.82\linewidth]{\evidencepath/hr.png}}{\hd{Finance account}\\[3pt]\includegraphics[width=.82\linewidth]{\evidencepath/fin.png}}
+\leg{Effective access to the HR folder differs between the HR and Finance identities.}{O5, pp. 43–50.}
+\subt{Positive and negative operations}
+\tbl{P{28mm}YY}{\hd{Operation}&\hd{HR session}&\hd{Finance session}\\\midrule
+Own department file&Create and read back the HR witness file.&Create and read back the Finance witness file.\\\midrule
+Read other department&Reading the Finance file is refused.&Reading the HR file is refused.\\\midrule
+Write other department&Creating a file in Finance is refused.&Creating a file in HR is refused.\\\midrule
+Parent folder&Creating a new directory at the protected parent is refused.&Creating a new directory at the protected parent is refused.}
+\subt{Rights and inheritance}
+The HR and Finance groups receive access to their own department folders; SYSTEM and local Administrators retain full control. Department users cannot change permissions or ownership. File-level inheritance was inspected separately from folder-level effective access. These are local NTFS tests on CLIENT1, not remote SMB share tests.
+
+
+\page{06 / Identity and endpoints}{PHASE 5}{G7 integrated validation and endpoint scope}
+\lead{G7 brings together network addressing, DNS, authentication, Group Policy and file authorization. It is a final acceptance review, not a reason to repeat every successful implementation test.}
+\tbl{P{31mm}P{37mm}Y}{\hd{Validation}&\hd{Observed result}&\hd{Scope / limitation}\\\midrule
+HR/Finance DHCP&PC1 and PC2 obtain leases in their intended pools.&Two client VLANs tested; Dev/IT results are Person 2's scope.\\\midrule
+DNS&Internal and external names resolve through domain DNS; direct public port 53 test is refused.&DoH/DoT and all client platforms are not covered.\\\midrule
+Replication&DC1/DC2 summary reports zero failures in five operations per line.&Snapshot at test time; no full DC outage test.\\\midrule
+GPO&HR/Finance policies and selected workstation restrictions observed on CLIENT1.&Windows domain clients are not present in every department VLAN.\\\midrule
+NTFS&Own-folder positive tests and cross-department negative tests succeed.&Local NTFS only; no remote SMB share test.\\\midrule
+Network isolation&Selected HR/Finance allow/deny flows match ACL counters and logs.&Only the named endpoints and destinations were sampled.}
+\subt{The test endpoint distinction}
+VPCS nodes validate DHCP, gateway and simple packet flows. CLIENT1 validates Windows logon, GPO and NTFS. HR and Finance users signing in on CLIENT1 demonstrate user policy and local file rights for those identities; they do not prove Windows domain traffic from the HR/Finance VLANs. Tests without an available Windows client in VLANs 20, 30 or 40 remain pending.
+\subt{Final G7 principle}
+A PASS is assigned only when the observed result satisfies the specific test criterion. Offline application hosts, unavailable department workstations and untested IPv6 or encrypted DNS paths remain explicit gaps rather than inferred successes.
+\source{O5, pp. 30–52; Person 2 Phase 5 update, 10 December 2026.}
+
+\page{06 / Identity and endpoints}{PHASE 5}{G8 exports, backup and handoff}
+\lead{The final handoff preserves enough configuration evidence to review the current state. It must not confuse configuration exports with a recoverable system-state backup.}
+\subt{DC1 configuration archive}
+The DC1 archive includes exports of the OU tree, users and groups, group membership, DHCP configuration and leases, Group Policy objects/reports and account policy. The archive was compressed on DC1. The two Cisco cores were also saved after the final checks. These artifacts support configuration comparison and documentation.
+\pic{.75}{export}
+\leg{Inventory of the DC1 configuration exports prepared for the handoff.}{O5, p. 48.}
+\subt{Outstanding recovery requirements}
+A full system-state backup of DC1, a protected copy outside the GNS3 VM/project and a restore exercise were not established in the final evidence. Replication and VM snapshots are not substitutes for an independent backup. A proper recovery test must record the backup version, target, restore environment, successful domain authentication, DNS, SYSVOL and policy behavior after restoration.
+\tbl{P{40mm}Y}{\hd{Deliverable}&\hd{Final state}\\\midrule
+Core running/startup configurations&Saved on both cores.\\\midrule
+DC1 configuration exports&Created and compressed.\\\midrule
+Independent DC1 system-state copy&Pending.\\\midrule
+Restore / recovery exercise&Pending.\\\midrule
+DC2 system-state backup and independent copy&Person 2 scope; completion not evidenced in Person 1's report.}
+\note{Handoff status}{G8 is partially complete: configuration exports are available, but full system-state protection and recovery have not been demonstrated.}
+\source{O5, pp. 48 and 51–52; final Person 1 update, 13 December 2026.}
+
+\input{procedures/p5}

@@ -1,0 +1,69 @@
+\page{04 / FW2 integration}{PHASE 3}{FW2 interfaces and protected service zones}\label{p3}
+\lead{Phase 3 connects the internal policy firewall to the two cores and the protected service networks. Person 1 owned the core-facing failover LAGG, the Identity 70 and APP10 interfaces, the CORE-A-side route work and the FW2 return routes for HR/Finance. Person 2 owned the SOC 90 and DB80 interfaces and the Dev/IT return routes.}
+\tbl{P{23mm}P{38mm}Y}{\hd{FW2 zone}&\hd{Logical interface}&\hd{Role / address}\\\midrule
+TRANSIT 190&Failover LAGG \texttt{lagg0}&10.10.0.9/29; primary member em0, standby em1 (Person 1).\\\midrule
+FW1 transit&Physical interface em2&10.10.0.2/30; next hop to FW1 at .1.\\\midrule
+Identity 70&Physical interface em3&10.10.70.1/24; DC1 .10 and DC2 .11 (Person 1).\\\midrule
+SOC 90&Physical interface em4&10.10.90.1/24; analyst workstation .20 (Person 2).\\\midrule
+APP10&VLAN 10 subinterface on em5&10.10.10.1/24; WebAPP .10 (Person 1).\\\midrule
+DB80&VLAN 80 subinterface on em5&10.10.80.1/24; DB host .10 (Person 2).}
+\subt{Interface identification before assignment}
+The physical NICs were mapped by comparing the MAC addresses shown in GNS3 with those reported by pfSense. The GNS3 cable labels (e0, e1, etc.) are not guaranteed to match the guest OS names. The em5 parent carries two 802.1Q VLANs; it has no service IP of its own. The logical children em5.10 and em5.80 keep the application and database networks separate.
+\subt{Failover, not EtherChannel}
+The core-facing FW2 interface is a failover LAGG. em0 is primary toward CORE-A and em1 is standby toward CORE-B. The Cisco Gi1/1 ports are access ports in VLAN 190. This arrangement does not require the two independent core links to form a Cisco EtherChannel and does not place an IP address on either physical LAGG member.
+\source{O3, pp. 2–5 and 9–16. Phase 3 runbook v1.2, sections 1–4.}
+
+\page{04 / FW2 integration}{PHASE 3}{Forward and return routing}\label{p3routes}
+\lead{A routed exchange needs a valid path in both directions. The core sends service traffic to FW2 at 10.10.0.9; FW2 sends department traffic back to the HSRP virtual address 10.10.0.12.}
+\begin{center}
+\begin{tikzpicture}[node distance=10mm and 12mm]
+\node[box,minimum width=27mm] (pc) {PC1\\HR\\10.10.20.250};
+\node[active,minimum width=31mm,right=of pc] (core) {CORE-A\\SVI 20 / 190};
+\node[core,minimum width=29mm,right=of core] (fw) {FW2\\TRANSIT .9};
+\node[box,minimum width=27mm,right=of fw] (app) {WebAPP\\10.10.10.10};
+\draw[go] (pc) -- node[lab,above]{VIP .1} (core);
+\draw[go] (core) -- node[lab,above]{next hop .9} (fw);
+\draw[go] (fw) -- node[lab,above]{APP10} (app);
+\draw[back] (app.south) -- ++(0,-8mm) -| node[lab,below,pos=.25]{FW2 route via .12} (core.south);
+\end{tikzpicture}
+\end{center}
+\subt{Routes configured on both cores}
+Person 1 added the service-network static routes on CORE-A via FW2's transit address; Person 2 entered the matching route set on CORE-B. The department networks remain directly connected to the core SVIs.
+\begin{lstlisting}
+! Same route set: CORE-A (Person 1) and CORE-B (Person 2)
+ip route 10.10.10.0 255.255.255.0 10.10.0.9
+ip route 10.10.70.0 255.255.255.0 10.10.0.9
+ip route 10.10.80.0 255.255.255.0 10.10.0.9
+ip route 10.10.90.0 255.255.255.0 10.10.0.9
+\end{lstlisting}
+\subt{Routes on FW2}
+Person 1 created the gateway object for the HSRP VIP and the two static routes for HR and Finance (VLANs 20 and 30). Person 2 added the corresponding Dev and IT routes (VLANs 40 and 50). During Phase 3, FW2's default IPv4 gateway remained explicitly unset; the default path through FW1 was introduced in Phase 4. The .12 next hop keeps the return path independent of which core is currently active.
+\pic{.86}{rt}
+\leg{FW2 routes to the department networks use the HSRP virtual address .12.}{O3, p. 18.}
+\source{O3, pp. 16–20; O4, pp. 43 and 50–52. The remaining two department route configurations are Person 2's scope.}
+
+\page{04 / FW2 integration}{PHASE 3}{Failover LAGG: configuration and safe test}\label{p3lagg}
+\lead{The failover LAGG presents one transit address while using two physical links to separate core switches. Only one member should carry traffic at a time.}
+\subt{Configuration sequence}
+First verify the physical NIC/MAC mapping and preserve a working console path. Then create the LAGG with the two mapped members, select Failover mode, set the primary to the CORE-A-facing NIC, assign the logical TRANSIT interface \texttt{10.10.0.9/29}, and leave the physical members unnumbered. On both cores, Gi1/1 is an access port in VLAN 190. The FW2 transit interface has private/bogon blocking disabled because the transit uses RFC 1918 addressing.
+\subt{Test procedure}
+The baseline records the active member and carrier state, HSRP state, and reachability to 10.10.0.12. For a link-loss test, Person 1 shuts CORE-A Gi1/1 while Person 2 checks whether the mapped primary guest NIC loses carrier and whether the secondary member becomes active. Transit reachability is checked again; the link is then restored and the primary member's return is verified.
+\subt{Virtualization-specific distinction}
+A GNS3 link suspension, a Cisco \texttt{shutdown}, and a guest-NIC disable can produce different carrier signals. If the guest does not detect the expected carrier loss, the test must be stopped, the Cisco port restored, and the outcome recorded as “failure stimulus not detected”. A separate guest-NIC/member test must not be labelled a physical link-loss test.
+\note{No premature pass}{The Phase 3 runbook distinguishes configuration, link verification, service-host verification and full validation. A firewall-interface ping alone is not a live forwarded-host test.}
+\source{Phase 3 runbook v1.2, sections 1, 4, 8 and 9; O3, pp. 21–27.}
+
+\page{04 / FW2 integration}{PHASE 3}{APP10 reachability and limits of the test}
+\lead{The application-side test was designed to verify the local FW2 interface from the connected WebAPP host, without relying on the department routing or perimeter policy.}
+\pic{.86}{app}
+\leg{WebAPP receives four replies out of four from its APP10 gateway, 10.10.10.1.}{O3, p. 30.}
+\tbl{P{39mm}P{42mm}Y}{\hd{Test}&\hd{What it verifies}&\hd{What it does not verify}\\\midrule
+WebAPP $\rightarrow$ 10.10.10.1&WebAPP can reach the FW2 APP10 interface.&HTTP service state, WAF proxying or database connectivity.\\\midrule
+FW2 $\rightarrow$ 10.10.0.12&The core HSRP virtual address is reachable from the transit.&A department-originated session or an application response.\\\midrule
+PC1 $\rightarrow$ FW2 diagnostic target&A permitted HR-to-transit diagnostic path.&The final HR security policy or a production user flow.}
+\subt{Why three failure stimuli were separated}
+During the preparation tests, suspending a GNS3 link, shutting a Cisco port and disabling a guest NIC did not produce equivalent observations. A selected active member is only one part of the proof. The later Phase 4 failover test therefore also checks the MAC address location on both cores and the client-visible result.
+\note{Application boundary}{The observed APP10 test validates network reachability to the gateway. It does not prove that WebAPP served a page, that the WAF forwarded a request, or that WebAPP completed a SQL transaction to DB80.}
+\source{O3, pp. 16, 19–30. Wireshark trunk capture: O3, p. 30.}
+
+\input{procedures/p3}

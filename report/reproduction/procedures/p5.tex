@@ -1,0 +1,405 @@
+\page{Domain services  /  Reproduction}{PHASE 5    \quad / \quad    PROCEDURE 5.01}{Prepare DC1 on the identity segment}\label{lab5.01}
+\lead{The forest depends on a stable DNS endpoint. Configure the guest address before promotion. Changing a virtual adapter after promotion can leave obsolete DNS records and an unintended registration path.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Confirm that FW2 owns the identity gateway and that P2 reserves .11 for DC2. Use the console to select the adapter attached to VLAN 70. Check for an existing address first.\\\midrule \hd{Apply}&Set the static address and gateway on the clean lab adapter. Rename the host before installing the directory role. During bootstrap use the future local DNS service, with no public fallback.\\\midrule \hd{Inspect}&After restarting, verify the host name, prefix, gateway and DNS client binding. Check the neighbor table after contacting the gateway. Record the interface index for the next steps.}
+\subt{Elevated PowerShell on a clean server}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+Get-NetAdapter
+Get-NetIPConfiguration
+$i = Read-Host 'Identity interface index'
+New-NetIPAddress -InterfaceIndex $i -IPAddress 10.10.70.10 `
+  -PrefixLength 24 -DefaultGateway 10.10.70.1
+Set-DnsClientServerAddress -InterfaceIndex $i `
+  -ServerAddresses 10.10.70.10
+Rename-Computer -NewName DC1 -Restart
+# After restart
+Get-NetIPConfiguration
+Get-NetRoute -DestinationPrefix 0.0.0.0/0
+\end{lstlisting}
+\subt{Acceptance check}
+Continue only when the expected adapter carries .10/24 with one intended default route. Internal DNS lookups become meaningful after the zone exists.
+\note{If the check fails}{An incomplete neighbor entry points to the Ethernet attachment or identity interface. If several interfaces register addresses, resolve the unwanted binding before promotion.}
+\source{O5, pp. 3–10; Phase 5 runbook, DC1 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Domain services  /  Reproduction}{PHASE 5    \quad / \quad    PROCEDURE 5.02}{Create the forest once}\label{lab5.02}
+\lead{The deployed forest is payatlas.test. Earlier runbook examples used a different placeholder. Every distinguished name, DNS suffix and discovery query in this build follows the deployed name.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Confirm that this is a fresh standalone server and that no existing forest should be joined. Install AD DS with its management tools. Arrange private storage for the recovery secret.\\\midrule \hd{Apply}&Run the prerequisite check and review its output. Supply the directory recovery password at the secure prompt. Install the forest with DNS and allow the scheduled restart.\\\midrule \hd{Inspect}&Open a domain administrative session on DC1. Check the forest root, domain name, PDC emulator and available shares. Verify that the DNS and directory services are running.}
+\subt{PowerShell on DC1, new forest only}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+Install-WindowsFeature AD-Domain-Services -IncludeManagementTools
+Import-Module ADDSDeployment
+Test-ADDSForestInstallation -DomainName payatlas.test -InstallDns
+Install-ADDSForest -DomainName payatlas.test `
+  -DomainNetbiosName PAYATLAS -InstallDns
+# After restart
+Get-ADForest | Select-Object RootDomain,Domains
+Get-ADDomain | Select-Object DNSRoot,PDCEmulator
+Get-Service DNS,NTDS,Netlogon
+Get-SmbShare -Name SYSVOL,NETLOGON
+\end{lstlisting}
+\subt{Acceptance check}
+Require a single intended root domain, DC1 available for discovery, and both NETLOGON and SYSVOL. P2 must join this same forest when promoting DC2.
+\note{If the check fails}{If discovery fails after restart, check the DNS adapter and zone registration. Review Directory Service and DFS Replication logs before considering any further promotion action.}
+\source{O5, pp. 3–10; P1 forest creation \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Domain services  /  Reproduction}{PHASE 5    \quad / \quad    PROCEDURE 5.03}{Check domain discovery before forwarding}\label{lab5.03}
+\lead{An address record can resolve even when a client cannot locate a domain controller. Test the service records against the internal DNS server explicitly before adding an external dependency.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Confirm that the DNS Server role is running and that the payatlas.test zone is present. Collect the DC address from its interface instead of relying on cached name resolution.\\\midrule \hd{Apply}&Query the LDAP and Kerberos service records, then resolve each target. Compare the address with the identity subnet. Run the DNS diagnostic locally and review the individual sections.\\\midrule \hd{Inspect}&Repeat the query against DC2 after P2 completes promotion. Keep the per-server answers separate. A successful lookup through the default resolver cannot establish which server answered.}
+\subt{DNS Server tools on DC1}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+Get-DnsServerZone
+$d = 'payatlas.test'
+$s = '10.10.70.10'
+Resolve-DnsName "dc1.$d" -Server $s -Type A
+Resolve-DnsName "_ldap._tcp.dc._msdcs.$d" -Type SRV -Server $s
+Resolve-DnsName "_kerberos._tcp.$d" -Type SRV -Server $s
+dcdiag /test:DNS /DnsBasic
+nltest /dsgetdc:payatlas.test
+\end{lstlisting}
+\subt{Acceptance check}
+The service target must resolve to an intended controller. The initial test can pass with DC1 only. After replication compare both authorities for the same domain.
+\note{If the check fails}{If the host record exists but locator records are missing, inspect the Netlogon service and dynamic update permissions. Re-register the DC records only after fixing the underlying condition.}
+\source{O5, pp. 3–10 and 15 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Domain services  /  Reproduction}{PHASE 5    \quad / \quad    PROCEDURE 5.04}{Forward external DNS through FW1}\label{lab5.04}
+\lead{Department hosts should ask internal DNS even for public names. The controller then originates a separate request toward FW1. This distinction makes it possible to restrict direct client DNS later.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Coordinate with P2 to confirm the FW1 resolver listens on the transit address and accepts the intended controllers. Check the return route to VLAN 70 before changing the DC forwarder.\\\midrule \hd{Apply}&Permit controller DNS on FW2 Identity ingress and FW1 TRANSIT before the private block. Include TCP and UDP 53. Record the previous DC1 forwarder list before replacing it.\\\midrule \hd{Inspect}&From DC1 query FW1 directly, then ask DC1 for an external record. Correlate an uncached request with a firewall log or resolver trace. Retest the internal zone separately.}
+\subt{DC1 configuration and directed lookups}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+Get-DnsServerForwarder
+Resolve-DnsName www.iana.org -Server 10.10.0.1 -DnsOnly
+# Replace the list only in the dedicated lab
+Set-DnsServerForwarder -IPAddress 10.10.0.1
+Get-DnsServerForwarder
+Resolve-DnsName www.iana.org -Server 10.10.70.10 -DnsOnly
+Resolve-DnsName dc1.payatlas.test -Server 10.10.70.10
+\end{lstlisting}
+\subt{Acceptance check}
+An external answer confirms resolution. Only a matching upstream exchange establishes the forwarder used for that transaction. Cached answers alone cannot identify the path.
+\note{If the check fails}{If FW1 answers directly but DC1 fails, inspect forwarder configuration and DNS server events. If FW1 refuses the query, check its resolver access list independently of the packet filter.}
+\source{O5, pp. 10–15; P2 upstream resolver dependency \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Domain services  /  Reproduction}{PHASE 5    \quad / \quad    PROCEDURE 5.05}{Establish the time hierarchy}\label{lab5.05}
+\lead{The PDC emulator is the upstream time client for this domain. Its peer is FW1. Other domain members follow domain discovery, which allows their selected time source to change.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Check the PDC role holder. P2 prepares FW1 time service. Allow DC1 to reach 10.10.0.1 on UDP 123 across FW2 Identity and FW1 TRANSIT. Confirm the local clock is plausible.\\\midrule \hd{Apply}&On DC1 only, configure client mode for the manual peer. Refresh the service and request synchronization. Leave other members on the domain hierarchy. Avoid configuring every client against FW1.\\\midrule \hd{Inspect}&Compare source, stratum and last successful synchronization. Ask P2 for separate observations from DC2 and CLIENT1. Check for a competing virtualization time provider if the source changes unexpectedly.}
+\subt{Windows Time on the forest-root PDC}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+(Get-ADDomain).PDCEmulator
+w32tm /query /configuration
+w32tm /config /manualpeerlist:"10.10.0.1,0x8" /syncfromflags:manual /reliable:yes /update
+Restart-Service W32Time
+w32tm /resync /rediscover
+w32tm /query /source
+w32tm /query /status
+# On each member, separately
+w32tm /query /source
+\end{lstlisting}
+\subt{Acceptance check}
+O5 records FW1 as DC1's source at stratum 3. A new build can report a different stratum. Require a recent successful sample from the intended hierarchy.
+\note{If the check fails}{A local clock source after resync warrants a check of the UDP path and upstream synchronization. Correct those before investigating Kerberos or changing time tolerances.}
+\source{O5, pp. 10–15; P2 build report, p. 121 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Domain services  /  Reproduction}{PHASE 5    \quad / \quad    PROCEDURE 5.06}{Accept the second controller handoff}\label{lab5.06}
+\lead{The replication summary and the availability of policies are different checks. AD replication carries directory objects while SYSVOL carries policy files. Inspect both before delegating client tests.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Have P2 promote .11 as an additional writable controller with DNS in payatlas.test using DC1 for initial resolution. Wait for initial synchronization before advertising DC2 to clients.\\\midrule \hd{Apply}&Enumerate controllers and run the replication summary. Query both DNS servers explicitly. Once healthy, ensure both controller adapters use internal DNS only and have a reachable alternate.\\\midrule \hd{Inspect}&Compare the timestamps and failure counts for inbound partners. Inspect SYSVOL and NETLOGON on each server. After creating a group, read its membership directly from each controller.}
+\subt{Joint directory checks after promotion}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+Get-ADDomainController -Filter * | Select-Object HostName,IPv4Address,IsReadOnly
+repadmin /replsummary
+repadmin /showrepl DC1
+repadmin /showrepl DC2
+dcdiag /e /test:Advertising /test:SysVolCheck
+foreach ($s in '10.10.70.10','10.10.70.11') {
+  Resolve-DnsName _ldap._tcp.dc._msdcs.payatlas.test -Type SRV -Server $s
+}
+\end{lstlisting}
+\subt{Acceptance check}
+The final O5 summary shows zero failures in five operations per displayed line. For a new build require recent successful replication and matching objects. Record actual totals.
+\note{If the check fails}{If directory objects agree but policy files differ, inspect DFS Replication and SYSVOL availability. If only one controller resolves the domain, repair its DNS configuration first.}
+\source{O5, pp. 3–10 and 51; DC2 promotion by P2 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Domain services  /  Reproduction}{PHASE 5    \quad / \quad    PROCEDURE 5.07}{Separate users, groups and workstations}\label{lab5.07}
+\lead{User policy follows the user object while the workstation baseline follows the computer. Separating the two branches makes it possible to test an HR identity on the IT pilot without moving the workstation.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Inspect the domain root and existing OUs with P2. Create LAB once, followed by Users, Groups and Workstations. P2 coordinates Pilot under Workstations and the Dev and IT branches.\\\midrule \hd{Apply}&Use the relative paths below for HR and Finance under both parent branches. Run only the lines for missing objects. Keep the default Domain Controllers container separate.\\\midrule \hd{Inspect}&Read the resulting distinguished names from DC1 and DC2. Watch for an accidental placement under the built-in Users container, which is distinct from the newly created Users OU.}
+\subt{Active Directory module on DC1}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+$root = (Get-ADDomain).DistinguishedName
+$lab = "OU=LAB,$root"
+New-ADOrganizationalUnit -Name LAB -Path $root
+foreach ($n in 'Users','Groups','Workstations') {
+  New-ADOrganizationalUnit -Name $n -Path $lab
+}
+foreach ($parent in 'Users','Workstations') {
+  foreach ($d in 'HR','Finance') {
+    New-ADOrganizationalUnit -Name $d -Path "OU=$parent,$lab"
+  }
+}
+Get-ADOrganizationalUnit -Filter * -SearchBase $lab
+\end{lstlisting}
+\subt{Acceptance check}
+Expect separate HR and Finance branches under both Users and Workstations. Confirm Pilot with P2 before linking any computer policy. An empty department OU is a valid staging location.
+\note{If the check fails}{If policy scope looks wrong, compare the object's full distinguished name with the intended link. Correct the object location before broadening a GPO link.}
+\source{O5, pp. 12–13; Phase 5 OU template \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Domain services  /  Reproduction}{PHASE 5    \quad / \quad    PROCEDURE 5.08}{Apply the domain account policy}\label{lab5.08}
+\lead{A user OU link is an unreliable place to define the domain account policy. Apply the shared settings at domain scope and verify the resulting values from the directory.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Record the previous settings and identify the governing domain GPO with P2. Retain a recovery session. Review existing fine-grained password policies before interpreting the domain defaults.\\\midrule \hd{Apply}&In Group Policy Management edit Computer Configuration, Policies, Windows Settings, Security Settings, Account Policies. Set both password and lockout categories to the values below. Allow replication and policy refresh.\\\midrule \hd{Inspect}&Read the domain defaults after processing. For a specific test identity also check for a resultant fine-grained policy. A blank fine-grained result can mean the domain defaults apply.}
+\subt{Effective policy inspection on DC1}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+Password length                 14 minimum
+Complexity                       enabled
+History                          24
+Minimum / maximum age            1 / 42 days
+Lockout threshold                10 failed attempts
+Duration / observation window    15 / 15 minutes
+Get-ADDefaultDomainPasswordPolicy
+Get-ADFineGrainedPasswordPolicy -Filter *
+# Once the test user exists
+Get-ADUserResultantPasswordPolicy hr.test
+\end{lstlisting}
+\subt{Acceptance check}
+Match all six policy dimensions against O5. The original evidence covers effective values. No deliberate account lockout exercise is required to reproduce this inspection.
+\note{If the check fails}{If values revert, inspect conflicting domain links and precedence. Compare each server after replication before rewriting the same setting from two administrative consoles.}
+\source{O5, pp. 12–13 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Domain services  /  Reproduction}{PHASE 5    \quad / \quad    PROCEDURE 5.09}{Provision the two test identities}\label{lab5.09}
+\lead{Global security groups connect directory identities to local NTFS permissions. A user policy can apply correctly even if the user's group token is missing the permission needed for a file operation.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Verify that both OUs and the Groups OU exist. Check that the test names are unused. Supply separate lab passwords through secure interactive prompts and retain them outside the project.\\\midrule \hd{Apply}&Create each security group and its test account. Assign only the corresponding group. Use the account name for membership, then read back the member list from both controllers.\\\midrule \hd{Inspect}&Sign out completely before testing a changed membership. In the new non-administrative session check the user identity and group token. Keep host-specific identifiers out of public captures.}
+\subt{PowerShell template for new disposable accounts}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+$lab = 'OU=LAB,DC=payatlas,DC=test'
+foreach ($d in 'HR','Finance') {
+  $u = if ($d -eq 'HR') {'hr.test'} else {'fin.test'}
+  New-ADGroup -Name "GG_$d" -GroupScope Global `
+    -GroupCategory Security -Path "OU=Groups,$lab"
+  New-ADUser -Name $u -SamAccountName $u -Enabled $true `
+    -Path "OU=$d,OU=Users,$lab" -UserPrincipalName "$u@payatlas.test" `
+    -AccountPassword (Read-Host "New lab password for $u" -AsSecureString)
+  Add-ADGroupMember -Identity "GG_$d" -Members $u
+  Get-ADGroupMember "GG_$d"
+}
+\end{lstlisting}
+\subt{Acceptance check}
+The HR account should have GG\_HR without GG\_Finance. Require the inverse for Finance. No local administrator token should be used to demonstrate isolation.
+\note{If the check fails}{If the correct directory membership is absent from the session, check replication and sign in again. A policy refresh alone does not replace the interactive access token.}
+\source{O5, pp. 12–13 and 33–45; P1 HR and Finance \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Domain services  /  Reproduction}{PHASE 5    \quad / \quad    PROCEDURE 5.10}{Authorize DHCP and create inactive scopes}\label{lab5.10}
+\lead{A DHCP server in the identity segment needs both directory authorization and correctly identified remote scopes. Leave the scopes inactive until exclusions and options are complete.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Coordinate the role installation once with P2. Confirm that DC1 is registered in DNS, the service is bound to the intended adapter and no competing server answers on the department LANs.\\\midrule \hd{Apply}&Install the role, complete the Server Manager post-installation task and inspect directory authorization. Run the authorization command only if DC1 is missing. Create two inactive ranges as shown.\\\midrule \hd{Inspect}&Check each subnet ID and lease duration. P2 owns the Dev and IT scopes on the same server. Do not remove or recreate those scopes as part of the HR and Finance build.}
+\subt{DHCP Server module on DC1}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+Install-WindowsFeature DHCP -IncludeManagementTools
+Get-DhcpServerInDC
+# Only when missing
+Add-DhcpServerInDC -DnsName dc1.payatlas.test -IPAddress 10.10.70.10
+Get-DhcpServerv4Binding
+foreach ($v in 20,30) {
+  $n = if ($v -eq 20) {'HR'} else {'Finance'}
+  Add-DhcpServerv4Scope -Name $n -StartRange "10.10.$v.1" `
+    -EndRange "10.10.$v.254" -SubnetMask 255.255.255.0 `
+    -LeaseDuration 08:00:00 -State Inactive
+}
+Get-DhcpServerv4Scope
+\end{lstlisting}
+\subt{Acceptance check}
+Require one authorized DC1 address and two correctly sized P1 scopes. This is a configuration check. No client should receive a new lease from the inactive scopes.
+\note{If the check fails}{If the service reports authorization trouble, verify directory connectivity, administrative rights and replication first. A helper-address change cannot correct an unauthorized server.}
+\source{O5, pp. 16–21; shared DC1, P1 scopes \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Domain services  /  Reproduction}{PHASE 5    \quad / \quad    PROCEDURE 5.11}{Set exclusions and inherited client options}\label{lab5.11}
+\lead{Both scopes expose the full usable subnet in the server console. Two exclusions leave exactly 100 dynamic addresses per VLAN. The high range remains available for static lab endpoints.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Confirm the .1 virtual gateway and the physical core addresses .2 and .3 are inside the lower exclusion. Verify that both DNS controllers are ready before announcing their addresses.\\\midrule \hd{Apply}&Apply the two ranges separately. Set scope options 003, 006 and 015 at scope level, then activate. Check the returned options for each scope instead of assuming the global defaults match.\\\midrule \hd{Inspect}&Review one client lease from each subnet. A lease in the right range with the wrong DNS suffix still fails acceptance. Compare the client configuration with the server-side lease.}
+\subt{Apply to the new HR and Finance scopes}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+foreach ($v in 20,30) {
+  $p = "10.10.$v"
+  $s = "$p.0"
+  Add-DhcpServerv4ExclusionRange -ScopeId $s -StartRange "$p.1" -EndRange "$p.99"
+  Add-DhcpServerv4ExclusionRange -ScopeId $s -StartRange "$p.200" -EndRange "$p.254"
+  Set-DhcpServerv4OptionValue -ScopeId $s -Router "$p.1" `
+    -DnsServer 10.10.70.10,10.10.70.11 -DnsDomain payatlas.test
+  Set-DhcpServerv4Scope -ScopeId $s -State Active
+  Get-DhcpServerv4ExclusionRange -ScopeId $s
+  Get-DhcpServerv4OptionValue -ScopeId $s
+}
+\end{lstlisting}
+\subt{Acceptance check}
+Require .100 through .199 inclusive, the VLAN-specific virtual router, both internal DNS addresses and payatlas.test. Do not expect identical lease numbers across rebuilds.
+\note{If the check fails}{If an old gateway persists, check reservations and policy-level options, then renew the test lease. Avoid clearing unrelated department leases from the shared server.}
+\source{O5, pp. 16–21 and 30–32 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Domain services  /  Reproduction}{PHASE 5    \quad / \quad    PROCEDURE 5.12}{Relay discovery across the routed boundary}\label{lab5.12}
+\lead{A new client can send DHCP discovery with source 0.0.0.0. An ACL that only permits sources within the department prefix will miss this initial broadcast. Renewal follows a different path.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Inspect the current helper addresses and inbound ACLs on both cores. Preserve the client broadcast exception and the unicast renewal to DC1. Verify UDP 67 relay traffic across FW2.\\\midrule \hd{Apply}&Configure the helper on both department SVIs. Coordinate the peer core with P2. Allow relay sources .2 and .3 for each subnet toward DC1, then check the return path to those addresses.\\\midrule \hd{Inspect}&Request a lease from one VPCS in each VLAN. Match the assigned address with the corresponding DC1 lease. Check the gateway and renew once to exercise the later client state.}
+\subt{IOS configuration and VPCS client checks}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+configure terminal
+ interface Vlan20
+  ip helper-address 10.10.70.10
+ interface Vlan30
+  ip helper-address 10.10.70.10
+end
+show ip interface Vlan20
+show ip interface Vlan30
+! VPCS, separately
+ip dhcp
+show ip
+! DC1 PowerShell
+Get-DhcpServerv4Lease -ScopeId 10.10.20.0
+Get-DhcpServerv4Lease -ScopeId 10.10.30.0
+\end{lstlisting}
+\subt{Acceptance check}
+The relay must select the correct subnet on DC1. Require two separate clients in their own pools. A working lease in HR cannot establish that Finance is configured.
+\note{If the check fails}{If no offer returns, follow discovery from client to relay, then from relay to DC1. Inspect the relay address, active scope and reply route before changing the pool.}
+\source{O5, pp. 16–25 and 30–32 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Domain services  /  Reproduction}{PHASE 5    \quad / \quad    PROCEDURE 5.13}{Align directory ports on IOS and FW2}\label{lab5.13}
+\lead{The HR and Finance ACLs permit named controller destinations before the broad private block. FW2 enforces the same intention on transit ingress. A single LDAP connection cannot verify the entire set.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Define a two-host alias containing DC1 and DC2. Keep the source restricted to approved department subnets. Separate TCP and UDP port groups so the high RPC range applies only to TCP.\\\midrule \hd{Apply}&Replace temporary Identity access with service-specific entries on FW2. On IOS compare sequences 501 through 514 for DC1 and 515 through 528 for DC2. Repeat for Finance.\\\midrule \hd{Inspect}&Check DNS over both transports where possible, domain discovery and a policy read. Compare service counters on the active core and matching states on FW2. Record the actual source VLAN.}
+\subt{Directory service matrix and HR examples}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+TCP   53 88 135 389 445 464 3268 49152-65535
+UDP   53 88 123 389 464
+ICMP  echo to either DC for diagnosis
+! Selected HR entries, not a standalone list
+501 permit tcp 10.10.20.0 0.0.0.255 host 10.10.70.10 eq domain
+508 permit tcp 10.10.20.0 0.0.0.255 host 10.10.70.10 range 49152 65535
+511 permit udp 10.10.20.0 0.0.0.255 host 10.10.70.10 eq ntp
+528 permit icmp 10.10.20.0 0.0.0.255 host 10.10.70.11 echo
+\end{lstlisting}
+\subt{Acceptance check}
+The recorded ACL establishes configured coverage. An IT workstation accessing SYSVOL cannot validate every HR port. Use a department Windows endpoint for that additional acceptance test.
+\note{If the check fails}{If discovery works but policy retrieval fails, check SMB and the selected controller. For RPC errors inspect endpoint mapping and the negotiated high port before changing the source scope.}
+\source{O5, pp. 21–29; S04 ACL evidence \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Domain services  /  Reproduction}{PHASE 5    \quad / \quad    PROCEDURE 5.14}{Retire direct public DNS}\label{lab5.14}
+\lead{The Phase 4 DNS test deliberately becomes a negative control after the cutover. Removing public port 53 must preserve the earlier controller-specific exceptions and the controllers' own upstream access.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Confirm external resolution through both internal servers. On each core inspect the live ACL numbers. Only use the delta below if 3000 and 3100 still match the two generic DNS permits.\\\midrule \hd{Apply}&Remove those entries from both department lists on both cores. Disable equivalent direct client DNS passes on FW2 and FW1, coordinating shared aliases with P2. Preserve controller forwarding.\\\midrule \hd{Inspect}&Test a fresh lookup with DHCP options. Override DNS temporarily on the isolated VPCS, repeat the lookup and capture the denial. Renew DHCP and verify the original resolver and successful recovery.}
+\subt{Conditional IOS delta and VPCS test sequence}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+configure terminal
+ ip access-list extended HR_INGRESS
+  no 3000
+  no 3100
+ ip access-list extended FINANCE_INGRESS
+  no 3000
+  no 3100
+end
+! VPCS, repeat separately with 8.8.8.8
+ip dns 1.1.1.1
+ping www.iana.org
+ip dhcp
+show ip
+ping www.iana.org
+\end{lstlisting}
+\subt{Acceptance check}
+O5 shows the allow, deny and restore sequence in both departments. Distinguish a name resolution error from an ICMP timeout after successful resolution. Encrypted DNS was outside this port-based check.
+\note{If the check fails}{If a public answer persists, inspect the active resolver, cache, earlier passes and existing states. Restore DHCP in every case. Avoid deleting controller-specific DNS exceptions.}
+\source{O5, pp. 21–25 and 45–47; S04 to S06 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Domain services  /  Reproduction}{PHASE 5    \quad / \quad    PROCEDURE 5.15}{Stage computer policy on CLIENT1}\label{lab5.15}
+\lead{CLIENT1 is the shared Windows pilot on the IT network. Applying the baseline to a pilot OU first limits the effect of a firewall or inactivity setting that disrupts administration.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&P2 joins CLIENT1 to the domain and confirms the computer object is under Workstations, Pilot. Verify domain discovery and a working recovery console. Keep the domain controllers outside the policy link.\\\midrule \hd{Apply}&Create P5-WS-Baseline at Pilot. Configure the three firewall profiles in Windows Defender Firewall with Advanced Security. Under Security Options set Interactive logon, Machine inactivity limit to 600 seconds.\\\midrule \hd{Inspect}&Refresh computer policy and inspect the active policy store. Review Defender status separately. After pilot acceptance link the same GPO to Workstations and confirm inheritance before removing the redundant pilot link.}
+\subt{Group Policy Management and elevated client checks}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+# Domain administration workstation
+Get-ADComputer CLIENT1 | Select-Object DistinguishedName
+Get-GPO -Name P5-WS-Baseline
+# Elevated CLIENT1 session
+gpupdate /target:computer /force
+gpresult /scope computer /r
+Get-NetFirewallProfile -PolicyStore ActiveStore |
+  Select-Object Name,Enabled,DefaultInboundAction,DefaultOutboundAction
+Get-MpComputerStatus | Select-Object AntivirusEnabled,RealTimeProtectionEnabled
+\end{lstlisting}
+\subt{Acceptance check}
+Require the expected applied GPO and enabled firewall profiles with inbound block and outbound allow defaults. A configured timeout does not document a timed lock test.
+\note{If the check fails}{If the computer GPO is missing, check the computer object path and security filtering. For a connectivity regression unlink the pilot change through the recovery path and verify effective rules.}
+\source{O5, pp. 33–43; P2 domain join, P1 baseline \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Domain services  /  Reproduction}{PHASE 5    \quad / \quad    PROCEDURE 5.16}{Verify user policies independently}\label{lab5.16}
+\lead{The same CLIENT1 computer can receive two different user policies across separate logons. Its physical VLAN remains IT. This isolates policy targeting from changes in network placement.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Check that hr.test and fin.test reside in their own Users branches. In Group Policy Management create P5-HR-User and P5-Finance-User on the respective department OUs.\\\midrule \hd{Apply}&Under User Configuration, Administrative Templates, set Control Panel access restrictions and the Personalization settings below. Confirm the screen saver exists locally before specifying an executable. Refresh and sign in again.\\\midrule \hd{Inspect}&Run the user report from each ordinary session. Match the applied GPO to the account, then try opening Control Panel. Record the actual behavior independently from the configured screen saver timeout.}
+\subt{User configuration and interactive session checks}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+Control Panel / Prohibit access to Control Panel and PC settings   Enabled
+Control Panel / Personalization
+  Enable screen saver                                           Enabled
+  Password protect the screen saver                             Enabled
+  Screen saver timeout                                          600 seconds
+# Each interactive user
+whoami
+gpupdate /target:user /force
+gpresult /scope user /r
+control.exe
+\end{lstlisting}
+\subt{Acceptance check}
+The HR policy appears in the recorded resultant policy. Finance has a demonstrated Control Panel restriction. Record any additional observed behavior separately when reproducing the tests.
+\note{If the check fails}{If the wrong policy appears, inspect the user's OU and any loopback processing before changing the computer link. If registry settings exist but no lock occurs, check the screen saver and idle conditions.}
+\source{O5, pp. 33–43; P1 department links \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Domain services  /  Reproduction}{PHASE 5    \quad / \quad    PROCEDURE 5.17}{Prove local file isolation in both directions}\label{lab5.17}
+\lead{The protected folders are local to CLIENT1. The effective permission combines inherited entries, explicit entries and the session token. An own-folder write alone cannot reveal unwanted cross-department access.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&On an isolated test tree create HR and Finance subfolders. Keep SYSTEM and Administrators with full control. Ensure parent traversal does not grant general users Modify or inherited access to child contents.\\\midrule \hd{Apply}&In Advanced Security review inherited entries on each child. Preserve administrative recovery access, remove unintended broad grants and assign Modify to the matching global group for this folder, subfolders and files.\\\midrule \hd{Inspect}&Create a harmless marker under each identity first. Then switch sessions and attempt to read the other marker and create a separate file there. Verify that the marker exists before interpreting a read failure.}
+\subt{Inspect first, then test as each ordinary user}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+$root = 'C:\NETBASE-Lab'
+icacls "$root\HR"
+icacls "$root\Finance"
+whoami /groups
+# HR session, then reverse folder roles for Finance
+Set-Content "$root\HR\hr-check.txt" 'lab marker'
+Get-Content "$root\HR\hr-check.txt"
+# After Finance creates fin-check.txt
+Get-Content "$root\Finance\fin-check.txt"
+New-Item "$root\Finance\hr-negative.txt" -ItemType File
+\end{lstlisting}
+\subt{Acceptance check}
+Require read and write in the correct folder and access denied across departments for both identities. A missing path is inconclusive. The test does not cover SMB or share permissions.
+\note{If the check fails}{If cross-access succeeds, inspect inherited Users grants and overlapping group memberships. Correct the specific grant, refresh the session and repeat all four directions before accepting isolation.}
+\source{O5, pp. 40–45; local CLIENT1 volume \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Domain services  /  Reproduction}{PHASE 5    \quad / \quad    PROCEDURE 5.18}{Read the local sign-in sample}\label{lab5.18}
+\lead{The local Security log provides a narrow check on interactive testing. The retained script selects four lab identities from a bounded event window. A filtered sample is unsuitable for estimating the total number of logons.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Coordinate the audit-policy dependency with P2. Use a session with permission to read the local Security channel. Keep event XML and full host details private. Confirm the relevant time window.\\\midrule \hd{Apply}&Inspect the collection query, then run the repository script locally. It reads at most 300 matching events, selects TargetUserName from XML and returns the first 15 matching lab records.\\\midrule \hd{Inspect}&Check event ID and timestamps before grouping. For session-level attribution also inspect logon type locally. A successful network logon can produce the same event ID as an interactive sign-in.}
+\subt{Read-only inspection on CLIENT1}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+# From the repository root on the pilot
+Get-WinEvent -ListLog Security |
+  Select-Object IsEnabled,RecordCount,MaximumSizeInBytes
+$events = Get-WinEvent -FilterHashtable @{
+  LogName = 'Security'
+  Id = 4624,4625
+} -MaxEvents 300
+$events | Group-Object Id | Select-Object Name,Count
+# The above totals precede the identity filter
+.\configs\LogonSample.ps1
+\end{lstlisting}
+\subt{Acceptance check}
+The recorded sample contains 15 successes, nine HR, four Finance and two Dev. This sample cannot establish full audit coverage or SOC collection.
+\note{If the check fails}{If the sample is empty, check the channel, audit settings, retention and exact account names. A smaller number of matching events on a fresh pilot is plausible.}
+\source{O5, p. 50; configs/LogonSample.ps1 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Domain services  /  Reproduction}{PHASE 5    \quad / \quad    PROCEDURE 5.19}{Package the configuration handoff}\label{lab5.19}
+\lead{An export can reconstruct policy intent and object inventory. Recovering a domain controller also requires protected system state and a tested recovery process. Track these as separate outcomes.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Choose a new private folder on an access-controlled volume outside the public checkout. Check free space and administrative rights. Ask P2 to complete the final replication check and save the peer core.\\\midrule \hd{Apply}&Export directory objects, memberships, DHCP leases and GPOs. Include the effective account policy and a human-readable policy report. Compress the resulting files privately and record a checksum.\\\midrule \hd{Inspect}&Open a separate copy and compare its entries with the inventory. Check that the reports are readable and that the archive contains the expected GPO subdirectories. Do not commit any exports.}
+\subt{Example local export to a new protected directory}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+$p = Read-Host 'New private export directory'
+New-Item -ItemType Directory -Path $p -ErrorAction Stop
+Get-ADOrganizationalUnit -Filter * | Export-Csv "$p\ous.csv" -NoTypeInformation
+Get-ADUser -Filter * | Export-Csv "$p\users.csv" -NoTypeInformation
+Get-ADGroup -Filter * -Properties Members | Select-Object Name,
+  @{n='Members';e={$_.Members -join '|'}} | Export-Csv "$p\groups.csv" -NoTypeInformation
+Get-ADDefaultDomainPasswordPolicy | Out-File "$p\policy.txt"
+Export-DhcpServer -File "$p\dhcp.xml" -Leases
+Backup-GPO -All -Path $p
+Get-GPOReport -All -ReportType Html -Path "$p\policy.html"
+Compress-Archive -Path "$p\*" -DestinationPath "$p.zip"
+Get-FileHash "$p.zip"
+\end{lstlisting}
+\subt{Acceptance check}
+The project documents a compressed configuration handoff and saved cores. An independent system-state copy and a working isolated restore remain open. A checksum validates file integrity alone.
+\note{If the check fails}{If a component is missing, rerun its export to a new location and compare counts. Preserve the earlier archive until the replacement has been inspected. Never test restoration on the shared lab.}
+\source{O5, pp. 48 and 51–52; G8 evidence boundary \quad / \quad \hyperref[steps]{Procedure index}}
+

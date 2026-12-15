@@ -1,0 +1,106 @@
+\page{Platform  /  Reproduction}{PHASE 0    \quad / \quad    PROCEDURE 0.01}{Connect a second operator to the same project}\label{lab0.01}
+\lead{Two GNS3 front ends must reach one project on one server. Tailscale supplies the private transport. The GNS3 client still needs the correct application endpoint and authentication profile.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Have P2 start the Hyper-V VM and open the server locally. Obtain the approved server name, transport and port privately. Verify the host and client belong to the intended tailnet.\\\midrule \hd{Apply}&Start the local daemon if inactive. In the GNS3 server profile select a remote server, enter the private endpoint and use the credential prompt. Keep the existing local profile available for recovery.\\\midrule \hd{Inspect}&Create the project once from the P1 client. P2 should select it from the remote project list. Compare the project identifier and the same harmless annotation from both sessions.}
+\subt{CachyOS checks with private values supplied locally}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+systemctl is-active tailscaled
+sudo systemctl start tailscaled
+tailscale status
+# Replace the private placeholder locally. Keep output private.
+tailscale ping <approved-server-name>
+\end{lstlisting}
+\subt{Acceptance check}
+A response to the tunnel probe proves only path availability. Require two authenticated project views and a common saved change. O0 records successful joint opening.
+\note{If the check fails}{If tunnel status is healthy but the GUI fails, check the server listener and authentication from the host console. Do not expose a public listener or change the simulated firewalls.}
+\source{O0, pp. 1–15; shared platform, P1 remote client \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Platform  /  Reproduction}{PHASE 0    \quad / \quad    PROCEDURE 0.02}{Prepare the virtual appliance inventory}\label{lab0.02}
+\lead{The lab depends on appliance interface count and order. Starting from an identical drawing with different adapter models can change the interface names seen by each guest.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Use locally licensed images. Create a project copy before node changes. Budget the host for both cores, the two firewalls and the identity pair before adding optional services.\\\midrule \hd{Apply}&Clone independent disks for mutable guests. Label each adapter in the topology. Connect the common WAN only to FW1. Keep the server management path outside the simulated VLANs.\\\midrule \hd{Inspect}&Start a single guest per template and check console access, storage visibility and adapter count. Record the image release and actual memory allocation privately before adding workloads.}
+\subt{GNS3 project worksheet}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+Core pair       IOSvL2       Gi0/0 through Gi1/2 used
+FW1             OPNsense    transit, DMZ, deception, WAN
+FW2             pfSense     em0-em5 plus optional admin adapter
+DC1 / DC2       Windows     distinct guest identities
+CLIENT1         Windows     domain-capable edition
+WebAPP          Ubuntu      1 vCPU, 2048 MB, e1000, VNC
+PC1-PC4         VPCS        per-department network checks
+\end{lstlisting}
+\subt{Acceptance check}
+The worksheet is a functional inventory. The explicit WebAPP profile follows O0. Other sizing depends on the local images. Each template must start independently before a linked test.
+\note{If the check fails}{If two machines acquire the same identity or disk changes appear on both, stop them and inspect disk backing files and cloned adapters. Replace the affected clone before domain promotion.}
+\source{O0, pp. 16–39 and 53–56; P2 build report, pp. 5–15 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Platform  /  Reproduction}{PHASE 0    \quad / \quad    PROCEDURE 0.03}{Cable the two core switches}\label{lab0.03}
+\lead{The physical template changed during preparation. Early C3725 notes refer to NM-16ESW switch ports. The final core records use GigabitEthernet interfaces. Use the endpoint roles to reconcile them.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Stop the nodes before changing virtual adapters. Reserve both Po1 members and both FW2 links. Mark their peer interfaces in GNS3. Keep parallel switching links disabled until LACP is ready.\\\midrule \hd{Apply}&Cable the pairs below. The first department uplink terminates at CORE-A and the second at CORE-B. P2 owns access switch configuration. P1 checks the endpoint on each core.\\\midrule \hd{Inspect}&Compare interface descriptions with the project cable labels. A link icon only indicates connectivity at the simulator boundary. Confirm actual forwarding later using trunk and STP output.}
+\subt{Port schedule for the final IOSvL2 layout}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+CORE-A Gi0/0  <-> CORE-B Gi0/0     Po1 member 1
+CORE-A Gi1/2  <-> CORE-B Gi1/2     Po1 member 2
+CORE-A Gi1/1  <-> FW2 primary
+CORE-B Gi1/1  <-> FW2 secondary
+Both cores    Gi0/1 HR     Gi0/2 Finance
+Both cores    Gi0/3 Dev    Gi1/0 IT
+Access side   Gi0/0 to A   Gi0/1 to B
+\end{lstlisting}
+\subt{Acceptance check}
+Every core port has exactly one expected peer. Both FW2-facing ports are reserved exclusively for VLAN 190. Neither should participate in the inter-core channel.
+\note{If the check fails}{If a cable lands on a routed FastEthernet adapter in the legacy template, move it to the switch module or use the documented IOSvL2 equivalent. Recheck before applying any trunk commands.}
+\source{O0, pp. 57–62; O1, p. 10; P2 build report, p. 6 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Platform  /  Reproduction}{PHASE 0    \quad / \quad    PROCEDURE 0.04}{Separate service and management attachments}\label{lab0.04}
+\lead{The identity and SOC segments originally shared service-side preparation. Their final separate attachments let FW2 apply distinct ingress policies. Application and database traffic still share a tagged uplink.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Have P2 identify the server switches and the SOC analyst port. Record the two domain controllers as separate endpoints on the same untagged Identity network.\\\midrule \hd{Apply}&Attach the server uplinks according to the register. Carry VLANs 10 and 80 on the APP/DB trunk. Keep the host-facing ports untagged in their respective VLANs.\\\midrule \hd{Inspect}&Check that no core SVI has been created for the protected services. A direct core gateway would introduce an alternative route around FW2.}
+\subt{Logical cable register}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+FW2 em3     SW-SRV       Identity 70    DC1, DC2
+FW2 em4     SW-SOC       SOC 90         analyst, collector target
+FW2 em5     SW-APP-DB    tagged 10/80   WebAPP, DB
+FW1 DMZ     DMZ segment  zone 100       WAF target
+FW1 DECEPT  isolated     zone 110       deception host
+Design      SW-ADMIN     zone 60        three PAW roles
+Design      Infra        zone 99        management context only
+\end{lstlisting}
+\subt{Acceptance check}
+Reconcile the installed cabling separately from proposed extensions. The administration nodes are placeholders. The infrastructure network belonged to the design baseline, with no accepted end-to-end test.
+\note{If the check fails}{If the database learns the application subnet or vice versa, inspect both access VLANs and the trunk tagging before changing the guest IP settings. Coordinate switch changes with P2.}
+\source{O0, pp. 23–34 and 57–62; design guide, pp. 1–2 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Platform  /  Reproduction}{PHASE 0    \quad / \quad    PROCEDURE 0.05}{Install and verify the Ubuntu service host}\label{lab0.05}
+\lead{WebAPP provides a known endpoint for the application gateway test. Booting Ubuntu and reaching that gateway are separate milestones from running a web service.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&For the documented WebAPP template select QEMU/KVM, an independent blank QCOW2 disk and the Ubuntu Server installer. O0 records an IDE disk of approximately 29.3 GB. Use a local console during setup.\\\midrule \hd{Apply}&Select the minimized Ubuntu Server installation and use private credentials. The original installation preceded routed Internet access. Defer mirror-dependent work if the archive cannot be reached.\\\midrule \hd{Inspect}&After installation stop the guest, detach the ISO and put the disk first in the boot order. Check the release, interface state and default route from the console.}
+\subt{Linux console after the first disk boot}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+cat /etc/os-release
+lsblk -o NAME,SIZE,TYPE,MOUNTPOINTS
+ip -brief link
+ip -brief address
+ip route
+systemctl is-active ssh.socket
+systemctl is-active ssh.service
+\end{lstlisting}
+\subt{Acceptance check}
+The historical guest reached Ubuntu 24.04.3 LTS after the boot device change. A selected OpenSSH installer option alone does not prove a remote login or an application listener.
+\note{If the check fails}{The original reboot stalled while unmounting the installer medium. If that recurs, verify the virtual CD is empty and the installed disk is still attached before considering a new installation.}
+\source{O0, pp. 33–56; shared node preparation \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Platform  /  Reproduction}{PHASE 0    \quad / \quad    PROCEDURE 0.06}{Set a recoverable starting state}\label{lab0.06}
+\lead{The two operators edit shared devices. A snapshot taken after one side has changed and before the opposite side is ready can reproduce an outage even though both individual changes are correct.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Agree on a maintenance interval, the change owner and the last working state. Close concurrent firewall editors. Keep a console available independently of the VLAN under test.\\\midrule \hd{Apply}&Save current startup configurations and restricted device exports only after reviewing the intended state. Use a separate cold project copy with guests stopped where disk consistency matters.\\\midrule \hd{Inspect}&Record the state of each peer, then restart the smallest set of devices required for the next phase. Confirm both clients still see the same project and that the console opens locally.}
+\subt{Private baseline records to collect}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+Cisco     show version
+Cisco     show interfaces status
+Cisco     show etherchannel summary
+Cisco     show vtp status
+FW1/FW2   private configuration export + interface map
+GNS3      project ID + image versions + disk ownership
+Record    timestamp, operator, phase, known working test
+\end{lstlisting}
+\subt{Acceptance check}
+Proceed when the last working project can be identified by both operators, a recovery console is reachable and no device is being modified concurrently. This is a rebuild gate, not a claim of tested disaster recovery.
+\note{If the check fails}{If the client reconnects to an empty workspace, verify the selected server profile and project ID before importing disks. A duplicate project can obscure the correct recovery point.}
+\source{O0, pp. 1–15; O1, pp. 1–3; joint handoff \quad / \quad \hyperref[steps]{Procedure index}}
+

@@ -1,0 +1,164 @@
+\page{Switching  /  Reproduction}{PHASE 1    \quad / \quad    PROCEDURE 1.01}{Establish the switching baseline}\label{lab1.01}
+\lead{A reused IOSvL2 appliance can retain its VLAN database independently of the current interface configuration. Compare the two states before connecting the management domain.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Check the port schedule from phase 0 against each core. Confirm no active traffic depends on ports being isolated. Retain a private backup.\\\midrule \hd{Apply}&Inspect the administrative mode, trunk membership and existing channel numbers. On a fresh build keep department ports, Gi1/1 and both inter-core members administratively down while staging.\\\midrule \hd{Inspect}&Record the VTP version, domain, mode, revision and existing VLANs independently on each peer. Identify the intended authoritative database before enabling any trunk.}
+\subt{Both core consoles before joining the VTP domain}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+show version
+show interfaces status
+show interfaces trunk
+show interfaces Gi0/0 switchport
+show vlan brief
+show vtp status
+show spanning-tree summary
+show etherchannel summary
+\end{lstlisting}
+\subt{Acceptance check}
+Both devices must have the required switching capabilities and a clear change boundary. Resolve unexpected VLANs before synchronization. The VTP domain is separate from the later Windows DNS suffix.
+\note{If the check fails}{A missing switchport capability points to the wrong image or virtual module. An unexpected nonzero client revision requires isolated reconciliation. Do not erase a working database to match a worksheet.}
+\source{O1, pp. 1–6; phase 1 guide, pp. 2–3 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Switching  /  Reproduction}{PHASE 1    \quad / \quad    PROCEDURE 1.02}{Stage the VTP peer and secondary root}\label{lab1.02}
+\lead{CORE-A owns the five VLAN definitions. CORE-B must receive them without introducing an older local topology. P1 configures both switches for this phase only.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Create the CORE-A database using the preceding reference. Inspect its running VTP version and populated revision. Agree on any shared VTP authentication privately before allowing a neighbor.\\\midrule \hd{Apply}&Stage the isolated CORE-B settings below. Confirm its revision is safe before bringing up the first Po1 member. Apply the secondary priority after the VLANs are learned.\\\midrule \hd{Inspect}&Compare VLAN IDs and names on both cores. Record the running version rather than relying on an advertised capability. Check the root bridge ID on B against A.}
+\subt{CORE-B isolated, then after synchronization}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+configure terminal
+hostname CORE-B
+spanning-tree mode pvst
+vtp mode transparent
+vtp domain NETBASE
+vtp version 2
+vtp mode client
+end
+show vtp status
+! After the first trunk has synchronized
+configure terminal
+spanning-tree vlan 20,30,40,50,190 priority 28672
+end
+show vlan brief
+show spanning-tree vlan 20
+\end{lstlisting}
+\subt{Acceptance check}
+CORE-B learns 20, 30, 40, 50 and 190. Its bridge priority is higher numerically than A's. A populated server is not expected to have a zero revision.
+\note{If the check fails}{If B stays empty, inspect the first trunk, running VTP version, domain and private authentication match. Keep access switches isolated until the core pair agrees.}
+\source{Phase 1 guide, pp. 4–7; O1, pp. 6–16 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Switching  /  Reproduction}{PHASE 1    \quad / \quad    PROCEDURE 1.03}{Stage restricted department trunks}\label{lab1.03}
+\lead{The physical port is an uplink to a department switch. Restricting its allowed list reduces the effect of a misplaced access port and excludes the firewall transit from ordinary access links.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Check the neighbor labels on both cores. P2 prepares static trunks on the access switches. Leave each pair down until the corresponding access database is ready.\\\midrule \hd{Apply}&Apply the pattern below on both cores. Repeat for Gi0/3 with 1,40 and Gi1/0 with 1,50. Use explicit encapsulation only on images that expose this command.\\\midrule \hd{Inspect}&Review the administrative mode and configured allowed list while shut. Confirm the running trunk list after the coordinated release. A shut interface may be absent from operational trunk output.}
+\subt{IOSvL2 pattern for the first two access switches}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+configure terminal
+interface Gi0/1
+ shutdown
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 1
+ switchport trunk allowed vlan 1,20
+ switchport nonegotiate
+exit
+interface Gi0/2
+ shutdown
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 1
+ switchport trunk allowed vlan 1,30
+ switchport nonegotiate
+end
+\end{lstlisting}
+\subt{Acceptance check}
+Each uplink carries native VLAN 1 and its department only. VLAN 190 belongs on Po1 and on the dedicated access ports toward FW2.
+\note{If the check fails}{A native mismatch requires correction at both endpoints. If the IOS image accepts only fixed dot1q encapsulation, verify its mode rather than assuming the missing selector is a fault.}
+\source{Phase 1 guide, p. 5; O1, p. 10 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Switching  /  Reproduction}{PHASE 1    \quad / \quad    PROCEDURE 1.04}{Bring up the bundle one member at a time}\label{lab1.04}
+\lead{Two independent live trunks can create a transient loop or form inconsistent channels. Building Po1 over one cable first isolates negotiation and VLAN synchronization problems.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&On each core configure Po1 and both members with matching native and allowed VLAN lists, static dot1q trunks and no negotiation. Keep the members shut until both peers are ready.\\\midrule \hd{Apply}&Assign both physical interfaces to channel group 1 in active mode. Release Po1 and Gi0/0 on both devices. Wait for a bundled member before enabling Gi1/2.\\\midrule \hd{Inspect}&Compare the two LACP neighbors, the protocol and the member flags. Verify that the five project VLANs have synchronized before releasing the second cable.}
+\subt{Both cores after matching trunk settings}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+configure terminal
+interface Port-channel1
+ no shutdown
+exit
+interface Gi0/0
+ no shutdown
+end
+show etherchannel summary
+show lacp neighbor
+show vtp status
+! After the single-member checks pass on both sides
+configure terminal
+interface Gi1/2
+ no shutdown
+end
+show etherchannel summary
+show interfaces trunk
+\end{lstlisting}
+\subt{Acceptance check}
+The logical port must be a Layer 2 channel in use, first with one bundled member and then with two. Recheck that VLAN 190 is allowed on the logical interface.
+\note{If the check fails}{A suspended member calls for a comparison of native VLAN, allowed list, mode, channel assignment and peer wiring. Keep the working member online while resolving the discrepancy.}
+\source{Phase 1 guide, pp. 6–7; O1, pp. 6–10 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Switching  /  Reproduction}{PHASE 1    \quad / \quad    PROCEDURE 1.05}{Release access switches in dependency order}\label{lab1.05}
+\lead{The same VLAN can exist on both cores and still have no active access path. Bringing departments online individually makes a new filtering or spanning-tree discrepancy attributable to one link pair.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&P2 checks the access switch domain and revision. P1 compares the intended VLAN with the two preconfigured core trunks. Begin with HR and leave other new pairs shut.\\\midrule \hd{Apply}&Release the CORE-A side with P2, inspect the learned VLAN list, then release the CORE-B side. Repeat for Finance, Development and IT using the established port schedule.\\\midrule \hd{Inspect}&Generate traffic from the department endpoint. Inspect the MAC entry on the forwarding path. Compare STP root, role and state on the access switch with both core views.}
+\subt{First release shown for HR}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+configure terminal
+interface Gi0/1
+ no shutdown
+end
+show interfaces Gi0/1 switchport
+show interfaces trunk
+show spanning-tree vlan 20
+show mac address-table dynamic vlan 20
+show vtp status
+\end{lstlisting}
+\subt{Acceptance check}
+The intended VLAN appears in allowed, active and forwarding output on the path selected by STP. A redundant blocked port on the access switch can be normal.
+\note{If the check fails}{If the MAC is absent, start with the host access VLAN and link state. If it appears on the wrong trunk, stop the current release and reconcile cable labels before activating the next department.}
+\source{O1, pp. 9–16; phase 1 guide, pp. 8–10 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Switching  /  Reproduction}{PHASE 1    \quad / \quad    PROCEDURE 1.06}{Exercise each inter-core cable separately}\label{lab1.06}
+\lead{Mastering the difference between a healthy logical port and active forwarding matters later when the firewall uses the standby core. This procedure separates those observations.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Use the isolated lab console. Confirm both members are bundled. Have the second operator monitor the opposite end and start a capture on the cable that will remain active.\\\midrule \hd{Apply}&Disable Gi0/0 on A only. Generate fresh VLAN 20 ARP traffic from PC1 to an unused test address. Restore the port and wait for two P flags before repeating with Gi1/2.\\\midrule \hd{Inspect}&Record the surviving interface on both cores. Compare the captured target with the address selected for this series. Avoid relying on a cached neighbor or an older frame.}
+\subt{One controlled loss, followed by mandatory restoration}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+show etherchannel summary
+configure terminal
+interface Gi0/0
+ shutdown
+end
+show etherchannel summary
+show interfaces trunk
+configure terminal
+interface Gi0/0
+ no shutdown
+end
+show etherchannel summary
+\end{lstlisting}
+\subt{Acceptance check}
+O1 documents the retained bundle and fresh VLAN 20 broadcasts. A reply from an unused ARP target is not expected. Do not claim a transport survival rate.
+\note{If the check fails}{If Po1 drops, immediately restore the affected member. Inspect the second member in isolation before repeating. Do not proceed to a second fault while the first link is recovering.}
+\source{O1, pp. 17–22; phase 1 guide, p. 11 \quad / \quad \hyperref[steps]{Procedure index}}
+
+\page{Switching  /  Reproduction}{PHASE 1    \quad / \quad    PROCEDURE 1.07}{Freeze the Layer 2 handoff}\label{lab1.07}
+\lead{A useful baseline records both the intended topology and the operating state. Saving a configuration while a member is still shut would turn a temporary test into a persistent fault.}
+\tbl{P{26mm}Y}{\hd{Step}&\hd{Action and dependency}\\\midrule \hd{Prepare}&Review each port role with P2. At the end of phase 1, Gi1/1 remains intentionally disabled pending the LAGG change. This is different from leaving it down after phase 3.\\\midrule \hd{Apply}&Check all five STP instances. Match the root priority and bridge identity to the intended peer. Save each core only after restoring the test links.\\\midrule \hd{Inspect}&Retain the allowed VLAN sets, both channel summaries and the agreed client/server VTP revisions. Compare the saved interface stanzas with the reviewed running state.}
+\subt{Close the switching change on A and B}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+show spanning-tree vlan 20
+show spanning-tree vlan 30
+show spanning-tree vlan 40
+show spanning-tree vlan 50
+show spanning-tree vlan 190
+show interfaces trunk
+show etherchannel summary
+copy running-config startup-config
+show startup-config | section interface Port-channel1
+\end{lstlisting}
+\subt{Acceptance check}
+The saved baseline contains two bundled members, four controlled department uplinks and no premature FW2 attachment. The final phase 5 capture independently confirms Po1 and saved state at a later date.
+\note{If the check fails}{If a restarted device has the expected channel but lacks VLANs, inspect VLAN storage and VTP state separately. Recover from an approved isolated copy without forcing a domain-wide update.}
+\source{O1, pp. 9–22; O5, pp. 51–52; phase 1 guide, pp. 12–13 \quad / \quad \hyperref[steps]{Procedure index}}
+

@@ -1,0 +1,51 @@
+\page{03 / Layer 3 routing}{PHASE 2}{CORE-A SVIs and HSRPv2 gateways}\label{p2}
+\lead{Phase 2 adds Layer 3 routing to the two cores. Each department uses a virtual gateway address that remains stable if the active core changes. Person 1 configured CORE-A with HSRP priority 110; Person 2 configured CORE-B with priority 100.}
+\tbl{P{22mm}P{27mm}P{27mm}Y}{\hd{VLAN / group}&\hd{CORE-A}&\hd{CORE-B}&\hd{HSRP virtual IP}\\\midrule
+20 · HR&10.10.20.2&10.10.20.3&10.10.20.1\\\midrule
+30 · Finance&10.10.30.2&10.10.30.3&10.10.30.1\\\midrule
+40 · Dev&10.10.40.2&10.10.40.3&10.10.40.1\\\midrule
+50 · IT&10.10.50.2&10.10.50.3&10.10.50.1\\\midrule
+190 · Transit&10.10.0.10&10.10.0.11&10.10.0.12}
+\subt{CORE-A configuration pattern}
+The same pattern was applied to each SVI: assign the physical address, enable HSRPv2, set priority 110, configure preemption with a delay, and define the virtual gateway. The transit SVI uses the /29 rather than a department /24.
+\begin{lstlisting}
+! Reference excerpt - CORE-A
+ip routing
+interface Vlan20
+ description HR_GATEWAY
+ ip address 10.10.20.2 255.255.255.0
+ standby version 2
+ standby 20 priority 110
+ standby 20 preempt delay minimum 10
+ standby 20 ip 10.10.20.1
+ no shutdown
+!
+interface Vlan190
+ description CORE_FW2_TRANSIT
+ ip address 10.10.0.10 255.255.255.248
+ standby version 2
+ standby 190 priority 110
+ standby 190 preempt delay minimum 10
+ standby 190 ip 10.10.0.12
+ no shutdown
+\end{lstlisting}
+\subt{Verification commands}
+\texttt{show ip interface brief} checks SVI state and addressing; \texttt{show standby brief} reports the active/standby role and virtual IP; \texttt{show ip route connected} checks directly connected networks. An SVI can remain down/down if its VLAN has no active Layer 2 path, so interface status must be interpreted with the trunk state.
+\source{Phase 2 Layer 3/HSRP runbook v1.2, sections 2–4; O2, pp. 1–4.}
+
+\page{03 / Layer 3 routing}{PHASE 2}{Gateway tests and election evidence}
+\lead{The first functional checks were performed from the department test endpoints. PC1 in HR reached the virtual gateway, and PC2 in Finance reached its corresponding virtual gateway.}
+\pic{.70}{ping}
+\leg{PC1, initially configured as 10.10.20.250, receives replies from the HR virtual gateway 10.10.20.1.}{O2, p. 3.}
+\subt{Final HSRP state}
+\duo{\textbf{CORE-A · Active}\\[3pt]\includegraphics[width=\linewidth]{\evidencepath/hsA.png}}{\textbf{CORE-B · Standby}\\[3pt]\includegraphics[width=\linewidth]{\evidencepath/hsB.png}}
+\leg{The final checks identify the same active/standby pair and virtual addresses for all five HSRP groups.}{O5, pp. 51–52.}
+\subt{Three mechanisms, three protected objects}
+\tbl{P{23mm}P{43mm}Y}{\hd{Mechanism}&\hd{Protected object}&\hd{Evidence retained}\\\midrule
+LACP Po1&Logical inter-core Layer 2 path.&Po1 remains up with one member during the tested link loss.\\\midrule
+HSRPv2&Default gateway address.&Both peers report consistent roles and VIPs for five groups.\\\midrule
+FW2 LAGG&FW2's core-facing attachment.&A controlled test uses CORE-B after the primary path is disabled.}
+\note{Limit of the election evidence}{The final HSRP election is consistent, but it is not proof of a full CORE-A shutdown test. A complete test would need a timed client session and probes while CORE-A is unavailable, with the role transition and traffic continuity captured.}
+\source{O2, pp. 1–4; O5, pp. 51–52; O4, pp. 39–42.}
+
+\input{procedures/p2}

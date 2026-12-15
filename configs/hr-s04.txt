@@ -1,0 +1,67 @@
+S04 | CORE-A | HR_INGRESS | historical show output, O5 pp. 21-25
+Pre-cutover only. Sequences 3000 and 3100 permit direct DNS. See procedure 5.14.
+Counters and prompts omitted. Do not import as a final ACL.
+
+100 permit udp 10.10.20.0 0.0.0.255 host 224.0.0.102 eq 1985
+101 permit udp any eq bootpc host 255.255.255.255 eq bootps
+102 permit udp 10.10.20.0 0.0.0.255 eq bootpc host 10.10.70.10 eq bootps
+103 permit udp host 10.10.70.10 eq bootps host 10.10.20.2 eq bootps
+104 permit udp host 10.10.70.10 eq bootps host 10.10.20.3 eq bootps
+300 permit icmp 10.10.20.0 0.0.0.255 host 10.10.20.1 echo
+400 permit icmp 10.10.20.0 0.0.0.255 host 10.10.0.9 echo
+500 permit icmp 10.10.20.0 0.0.0.255 host 10.10.0.1 echo
+501 permit tcp 10.10.20.0 0.0.0.255 host 10.10.70.10 eq domain
+502 permit tcp 10.10.20.0 0.0.0.255 host 10.10.70.10 eq 88
+503 permit tcp 10.10.20.0 0.0.0.255 host 10.10.70.10 eq 135
+504 permit tcp 10.10.20.0 0.0.0.255 host 10.10.70.10 eq 389
+505 permit tcp 10.10.20.0 0.0.0.255 host 10.10.70.10 eq 445
+506 permit tcp 10.10.20.0 0.0.0.255 host 10.10.70.10 eq 464
+507 permit tcp 10.10.20.0 0.0.0.255 host 10.10.70.10 eq 3268
+508 permit tcp 10.10.20.0 0.0.0.255 host 10.10.70.10 range 49152 65535
+509 permit udp 10.10.20.0 0.0.0.255 host 10.10.70.10 eq domain
+510 permit udp 10.10.20.0 0.0.0.255 host 10.10.70.10 eq 88
+511 permit udp 10.10.20.0 0.0.0.255 host 10.10.70.10 eq ntp
+512 permit udp 10.10.20.0 0.0.0.255 host 10.10.70.10 eq 389
+513 permit udp 10.10.20.0 0.0.0.255 host 10.10.70.10 eq 464
+514 permit icmp 10.10.20.0 0.0.0.255 host 10.10.70.10 echo
+515 permit tcp 10.10.20.0 0.0.0.255 host 10.10.70.11 eq domain
+516 permit tcp 10.10.20.0 0.0.0.255 host 10.10.70.11 eq 88
+517 permit tcp 10.10.20.0 0.0.0.255 host 10.10.70.11 eq 135
+518 permit tcp 10.10.20.0 0.0.0.255 host 10.10.70.11 eq 389
+519 permit tcp 10.10.20.0 0.0.0.255 host 10.10.70.11 eq 445
+520 permit tcp 10.10.20.0 0.0.0.255 host 10.10.70.11 eq 464
+521 permit tcp 10.10.20.0 0.0.0.255 host 10.10.70.11 eq 3268
+522 permit tcp 10.10.20.0 0.0.0.255 host 10.10.70.11 range 49152 65535
+523 permit udp 10.10.20.0 0.0.0.255 host 10.10.70.11 eq domain
+524 permit udp 10.10.20.0 0.0.0.255 host 10.10.70.11 eq 88
+525 permit udp 10.10.20.0 0.0.0.255 host 10.10.70.11 eq ntp
+526 permit udp 10.10.20.0 0.0.0.255 host 10.10.70.11 eq 389
+527 permit udp 10.10.20.0 0.0.0.255 host 10.10.70.11 eq 464
+528 permit icmp 10.10.20.0 0.0.0.255 host 10.10.70.11 echo
+700 permit tcp 10.10.20.0 0.0.0.255 host 10.10.10.10 eq www
+800 permit tcp 10.10.20.0 0.0.0.255 host 10.10.10.10 eq 443
+900 permit tcp 10.10.20.0 0.0.0.255 host 10.10.100.10 eq www
+1000 permit tcp 10.10.20.0 0.0.0.255 host 10.10.100.10 eq 443
+1100 permit tcp 10.10.20.0 0.0.0.255 host 10.10.90.10 eq 1514
+1200 permit tcp 10.10.20.0 0.0.0.255 host 10.10.90.10 eq 1515
+1300 permit tcp 10.10.20.0 0.0.0.255 10.10.90.0 0.0.0.255 established
+1400 permit icmp 10.10.20.0 0.0.0.255 10.10.90.0 0.0.0.255 echo-reply
+1500 deny ip 10.10.20.0 0.0.0.255 10.0.0.0 0.255.255.255 log
+1600 deny ip 10.10.20.0 0.0.0.255 172.16.0.0 0.15.255.255 log
+1700 deny ip 10.10.20.0 0.0.0.255 192.168.0.0 0.0.255.255 log
+1800 deny ip 10.10.20.0 0.0.0.255 100.64.0.0 0.63.255.255 log
+1900 deny ip 10.10.20.0 0.0.0.255 169.254.0.0 0.0.255.255 log
+2000 deny ip 10.10.20.0 0.0.0.255 127.0.0.0 0.255.255.255 log
+2100 deny ip 10.10.20.0 0.0.0.255 0.0.0.0 0.255.255.255 log
+2200 deny ip 10.10.20.0 0.0.0.255 224.0.0.0 15.255.255.255 log
+2300 deny ip 10.10.20.0 0.0.0.255 240.0.0.0 15.255.255.255 log
+2400 deny ip 10.10.20.0 0.0.0.255 198.18.0.0 0.1.255.255 log
+2500 deny ip 10.10.20.0 0.0.0.255 192.0.2.0 0.0.0.255 log
+2600 deny ip 10.10.20.0 0.0.0.255 198.51.100.0 0.0.0.255 log
+2700 deny ip 10.10.20.0 0.0.0.255 203.0.113.0 0.0.0.255 log
+2800 permit tcp 10.10.20.0 0.0.0.255 any eq www
+2900 permit tcp 10.10.20.0 0.0.0.255 any eq 443
+3000 permit udp 10.10.20.0 0.0.0.255 any eq domain
+3100 permit tcp 10.10.20.0 0.0.0.255 any eq domain
+3200 permit icmp 10.10.20.0 0.0.0.255 any echo
+3300 deny ip 10.10.20.0 0.0.0.255 any log

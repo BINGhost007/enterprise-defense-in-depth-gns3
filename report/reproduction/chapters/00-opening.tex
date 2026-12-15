@@ -1,0 +1,36 @@
+\thispagestyle{empty}\ifdefined\PrintEdition\colorlet{coveraccent}{sea}\else\colorlet{coveraccent}{mint}\fi
+\begin{tikzpicture}[remember picture,overlay]
+\ifdefined\PrintEdition\fill[white]\else\fill[ink]\fi (current page.south west) rectangle (current page.north east);
+\begin{scope}[shift={($(current page.south west)+(0,4.4)$)}]
+\foreach \x/\y in {0/2,1/1,2/0,3/1,4/2,5/1,6/0,7/1,8/2,9/1,10/0,11/1,12/2}{
+\draw[sea!77!white,opacity=.6] (1.9*\x-1,1.45*\y)--++(1.9,1.45)--++(1.9,-1.45)--++(-1.9,-1.45)--cycle;
+\fill[coveraccent] (1.9*\x-1,1.45*\y) circle (2pt);}
+\draw[coveraccent,line width=1.5pt] (-1,2.9)--(2.8,0)--(6.6,2.9)--(10.4,0)--(14.2,2.9)--(18,0)--(21.8,2.9);
+\foreach \x/\y in {2.8/0,6.6/2.9,10.4/0,14.2/2.9,18/0}{\fill[coveraccent] (\x,\y) circle(4pt);}
+\end{scope}
+\end{tikzpicture}
+\ifdefined\PrintEdition\color{ink}\else\color{white}\fi\textbf{PAYATLAS}\hfill NETWORK ENGINEERING\quad / \quad 2026
+\vspace{29mm}
+
+{\color{coveraccent}\bfseries TECHNICAL REPRODUCTION GUIDE\quad / \quad PHASES 0–5\par}
+\vspace{3mm}
+{\fontsize{35}{41}\selectfont\bfseries M352 \& M354 PROJECT\par}
+\vspace{5mm}
+{\fontsize{22}{28}\selectfont Design and security of an enterprise network in GNS3\par}
+\vspace{4mm}{\large\color{coveraccent}PayAtlas\quad / \quad Network, identity and access audit\par}\vspace{10mm}
+{\large M352\quad Digital Infrastructure Security\\[4pt]M354\quad Information Systems Audit and Management\par}
+\vfill\textbf{Person 1}\hfill\ifdefined\PrintEdition Monochrome edition\else Color edition\fi
+\clearpage\color{ink}
+\page{Contents}{M352 \& M354\quad / \quad INDIVIDUAL REPORT}{Contents}
+\newcommand{\entry}[4]{\par\vspace{3mm}\hyperref[#1]{\makebox[11mm][l]{\bfseries #2}\textbf{\large #3}\hfill\pageref*{#1}}\par{\small\color{slate}\hspace{11mm}#4\par}\vspace{1mm}{\color{line}\hrule}}
+\entry{steps}{+}{Procedure index}{Direct links to 55 implementation and acceptance procedures}
+\entry{intro}{—}{Project context and audit method}{Business scenario, requirements, risks and evidence model}
+\entry{arch}{01}{Architecture and shared environment}{Phase 0 · Ownership, GNS3 platform, topology and addressing}
+\entry{p1}{02}{Core Layer 2 switching}{Phase 1 · VLANs, VTP, trunks, STP and LACP}
+\entry{p2}{03}{Layer 3 and HSRPv2}{Phase 2 · CORE-A SVIs, virtual gateways and election}
+\entry{p3}{04}{FW2 service integration}{Phase 3 · Interfaces, routing, failover LAGG and service reachability}
+\entry{p4}{05}{Perimeter and network policy}{Phase 4 · FW1, NAT, ACLs, allowed/denied flows and failover}
+\entry{p5}{06}{Identity and endpoint controls}{Phase 5 · AD DS, DNS, DHCP, GPOs and NTFS}
+\entry{audit}{07}{M354 audit findings}{Risk, traceability, residual gaps and conclusions}
+\entry{refs}{—}{References}{Project documents and technical sources}
+\entry{annex}{A–E}{Appendices}{Flow matrix, configuration excerpts, rebuild checklist, evidence index and glossary}

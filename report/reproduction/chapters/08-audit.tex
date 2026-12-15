@@ -1,0 +1,54 @@
+\page{07 / M354 audit}{M354 REVIEW}{Control effectiveness and residual risk}\label{audit}
+\lead{The M354 review asks whether a user can reach a prohibited resource, whether an essential path survives a link failure, and whether the recorded evidence explains the outcome. It is a scoped internal technical review of the implemented lab, not an independent audit of a live enterprise.}
+\tbl{P{27mm}YY}{\hd{Risk scenario}&\hd{Control and evidence reviewed}&\hd{Residual risk}\\\midrule
+Cross-department access&HR/Finance ingress ACLs on both cores; selected blocked destinations and counter/log entries; positive and negative NTFS tests.&Other hosts, other departments and remote SMB permissions are not covered by the sample.\\\midrule
+Firewall bypass&Separate Cisco, FW2 and FW1 decision points; rules for WebAPP and WAF targets.&The full WAF-to-WebAPP transaction is not proven; direct-to-WebAPP permits may need review if WAF is mandatory.\\\midrule
+Loss of core-facing link&Po1 member-loss test and FW2 LAGG secondary-path test with MAC learning and client traffic.&Complete core outage, host failure, measured convergence and session preservation are not established.\\\midrule
+Identity failure&Two domain controllers, replication summary, DNS records and DC1 configuration exports.&A full DC1 restore and authentication through DC2 alone are not established.\\\midrule
+Loss of audit trail&Cisco ACL logging and local Windows Security events.&Central SOC collection, alert correlation and analyst response remain pending.}
+\subt{How priorities were assigned}
+A gap is high priority when a business-critical operation or recovery path depends on it and no adequate result is available. The next step is to obtain the missing service-level evidence, not simply add another configuration rule. This ranking uses consequence and test coverage; no numerical likelihood is asserted.
+\subt{Positive control before interpreting a denial}
+An application host that is powered off will fail even when a firewall rule permits the flow. For this reason, a negative test should be paired with a positive witness: verify that the destination is online and reachable through an approved path before attributing the failure to a security control.
+\note{Audit boundary}{Because Person 1 participated in the implementation, the report is a self-review of selected controls. It does not claim independent assurance, complete risk coverage or compliance certification.}
+\source{\textit{PayAtlas Noir}, pp. 7–8 and 59–67. Evidence: O4, pp. 16–17 and 25–42; O5, pp. 44–51.}
+
+\page{07 / M354 audit}{TRACEABILITY}{From local event to SOC alert}
+\lead{Cisco logs and Windows Security events provide local evidence, but they do not establish that a central SOC receives, correlates and qualifies the same event.}
+\subt{Windows event sample}
+The CLIENT1 query examined up to 300 Security log records, selected events 4624 and 4625 for four test accounts using the TargetUserName field, and retained the first 15 matching records. All 15 rows in the retained sample were event 4624.
+\tbl{P{39mm}P{25mm}Y}{\hd{Test account group}&\hd{Visible successes}&\hd{Interpretation}\\\midrule
+Finance&4&Present in the selected sample.\\\midrule
+HR&9&Present in the selected sample.\\\midrule
+Development&2&Present in the selected sample.\\\midrule
+IT&0&No row retained for this account in the excerpt.}
+\pic{.70}{events}
+\leg{Selected Windows Security log events from CLIENT1.}{O5, p. 50.}
+\subt{What the sample does not mean}
+The 15 rows are not 15 distinct users; one session can produce multiple events. The absence of event 4625 from this small selection does not establish a zero failed-login rate for the day. NTFS access can also be denied after a successful authentication, so a logon event does not prove that a file was opened.
+\subt{Evidence required for SOC closure}
+The SOC analyst network is reachable, but no collector receipt, alert generation or analyst decision is evidenced. Closure requires the same witness event to be identified at its source, received by the collector with host and timestamp preserved, and linked to an alert with a documented analyst qualification (O4, pp. 25–27; O5, p. 50; project brief, p. 2).
+
+\page{07 / M354 audit}{REMEDIATION PLAN}{Residual gaps and closure criteria}
+\lead{A configuration change does not close a gap when the risk concerns service behavior. Each remaining item therefore has a specific test and an observable closure criterion.}
+\tbl{P{29mm}P{49mm}Y}{\hd{Priority / item}&\hd{Next action}&\hd{Closure evidence}\\\midrule
+High · WAF path&Decide whether all user traffic must traverse the WAF. Test a real request to the WAF and observe the upstream request on WebAPP.&Matching request/response evidence in both logs; if WAF is mandatory, direct path is denied.\\\midrule
+High · DB service&Run an application-level read from WebAPP to DB80 and a negative connection from an ordinary endpoint.&Successful business query plus a corresponding blocked unauthorized test.\\\midrule
+High · DC1 recovery&Create an independent system-state backup and restore it in an isolated recovery environment.&Successful domain logon, DNS, SYSVOL and policy checks; record recovery time and recovery point.\\\midrule
+Next · CORE-A outage&Maintain a timed client session while CORE-A is stopped in a controlled test.&HSRP role change, packet-loss timeline and service continuity recorded.\\\midrule
+Next · SOC pipeline&Send a known event from source through collector to alert and analyst decision.&Same event ID and timestamp correlated end-to-end.\\\midrule
+Next · Admin VLAN 60&Verify both ends and replace demonstration VPCS with actual controlled endpoints only if required.&Authorized/unauthorized access tests and device hardening evidence.\\\midrule
+Next · Temporary rules&Review all diagnostic exceptions and remove those no longer required.&Final rule export, counters and regression tests.}
+\subt{Risk of the shared platform}
+The GNS3 host remains a single platform dependency. A failure of that host would stop the whole virtual lab. The internal failover tests do not address host-level availability or external backup storage.
+\note{Priority principle}{The next test should close an identified evidence gap. Adding services or broadening permits without a testable business requirement would increase complexity without improving assurance.}
+\source{O0, p. 62; O4, pp. 16–17 and 38–42; O5, p. 48; Person 2 report, p. 39; \textit{PayAtlas Noir}, pp. 64–67.}
+
+\page{Conclusion}{INDIVIDUAL CONTRIBUTION}{Conclusion and technical lessons}\label{conc}
+\lead{The most important architectural result is that security controls must be placed where the traffic actually flows. Department-to-department packets can be routed directly by the cores, so the HR and Finance ACLs belong at the department SVIs. FW2 protects the internal service networks; FW1 controls the DMZ and WAN.}
+Person 1 implemented the core Layer 2 foundation, CORE-A Layer 3 gateways, FW2's core-facing failover path, selected perimeter routing/NAT and HR/Finance security controls, and the DC1-side identity and endpoint work. Person 2's complementary access-switch, CORE-B, FW2 service, NTP, Dev/IT and DC2 tasks are identified where they form part of the shared result.
+\subt{Lessons from the failover incident}
+The first failover attempt showed that a firewall's active-member indicator is not enough. The selected interface was active while the remote CORE-B port was shut. Only after the remote port was restored, the MAC path was confirmed and client traffic succeeded was the secondary path accepted for the tested scenario. This is the same evidence discipline used for DNS, DHCP, GPO and NTFS: a configuration view must be paired with an observable operation.
+\subt{Final status}
+The project has verified selected Layer 2, gateway, routing, NAT, ACL, DHCP, DNS, identity and local file-access behaviors. It has partial validation for failover and incomplete evidence for the WAF-to-WebAPP transaction, database transaction, full DC restore and end-to-end SOC pipeline. These are documented limitations, not hidden successes.
+\source{Conclusions restricted to phases 0–5 and the evidence referenced in this report.}

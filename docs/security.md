@@ -23,4 +23,4 @@ DC1 uses FW1 as its time source over UDP 123. Person 2 recorded DC2 and CLIENT1 
 - Verify independent backups with an isolated restore, then record recovery time and data loss.
 - Trace a controlled event from its source through the collector to an analyst decision.
 
-[Detailed test records](../validation/README.md) · [Technical report](../report/M352-M354-PROJECT.pdf)
+[Detailed test records](../validation/README.md) · [Expanded English technical report](../report/M352-M354-EN-Color.pdf)

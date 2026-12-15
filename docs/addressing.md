@@ -14,6 +14,8 @@ All addresses below belong to the simulated network. Host administration, WAN le
 | SOC 90 | 10.10.90.0/24 | FW2 em4 · 10.10.90.1 |
 | DMZ 100 | 10.10.100.0/24 | FW1 em1 · 10.10.100.1 · WAF target 10.10.100.10 |
 | Deception 110 | 10.10.110.0/24 | FW1 em2 · 10.10.110.1 |
+| Administration 60 | Demonstration only | PAW placeholders, enforcement unverified |
+| Infrastructure 99 | Original design | No active subnet inferred |
 | Transit 190 | 10.10.0.8/29 | FW2 .9 · CORE-A .10 · CORE-B .11 · VIP .12 |
 | Firewall transit | 10.10.0.0/30 | FW1 em0 .1 · FW2 em2 .2 |
 
@@ -21,4 +23,4 @@ Department SVIs use .2 on CORE-A and .3 on CORE-B. HR and Finance lease .100 thr
 
 The final FW1 route view places WAN on em3, DMZ on em1 and deception on em2. This supersedes an earlier interface table. Administration VLAN 60 was a demonstration segment. Its end-to-end enforcement is outside the verified plan.
 
-[Routing evidence](../configs/core-a-routes.ios) · [Report, pp. 9 and 19](../report/M352-M354-PROJECT.pdf)
+[Routing evidence](../configs/core-a-routes.ios) · [Expanded English report, pp. 11–12](../report/M352-M354-EN-Color.pdf)
